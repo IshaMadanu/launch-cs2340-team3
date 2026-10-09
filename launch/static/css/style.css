@@ -745,6 +745,85 @@ margin-bottom: 6px;
     min-height: 260px;
 }
 
+/*map page*/
+
+.map-page {
+    background: linear-gradient(110deg, #171229, #29346e, #5420a1);
+}
+
+.map-page .job-search,
+.map-page .job-form-page {
+    background: none;
+    margin-bottom: 0;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.map-page .job-form-page {
+    padding-top: 0;
+    min-height: 0;
+}
+
+.map-page .job-search {
+    padding-bottom: 20px;
+}
+
+.map-page .job-search > .container,
+.map-page .job-form {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding-left: 90px;
+    padding-right: 90px;
+}
+
+.map-page .map-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 30px;
+    margin: 20px 0;
+}
+
+.map-page .map-controls label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #d5d4e2;
+    margin-bottom: 6px;
+}
+
+.map-page #location {
+    width: 300px;
+    max-width: 100%;
+    padding: 10px 14px;
+    border: none;
+    outline: none;
+    border-radius: 8px;
+    color: #12152d;
+}
+
+.map-page .map-go-btn {
+    background: #5520a5;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-weight: 600;
+}
+
+.map-page .map-go-btn:hover {
+    background: #431883;
+}
+
+.map-page #radius {
+    accent-color: #829cff;
+}
+
+.map-page #map {
+    width: 100%;
+    height: 550px;
+    border-radius: 10px;
+    overflow: hidden;
+}
 .pin-btn {
     position: absolute;
     bottom: 14px;
