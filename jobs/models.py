@@ -19,6 +19,9 @@ class Job(models.Model):
     description = models.TextField()
     image = models.ImageField(upload_to='job_images/')
 
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+
     WORK_TYPE_CHOICES = [
     ('remote', 'Remote'),
     ('onsite', 'On-site'),

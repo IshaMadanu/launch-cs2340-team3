@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<div class="job-form-page">
+<div class="job-form-page left-aligned job-create">
   <h1 class="job-form-heading"><span>Broadcast</span> your opportunity!</h1>
 
   <form method="POST" enctype="multipart/form-data" class="job-form">
@@ -11,60 +11,193 @@
       <div class="alert-error">{{ form.non_field_errors }}</div>
     {% endif %}
 
-    <div class="form-row cols-1">
+    {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+    <div class="create-top">
       <div class="form-field">
-        {{ form.title.label_tag }}
+        <label for="{{ form.title.id_for_label }}">Job Title</label>
         {{ form.title }}
       </div>
-    </div>
-
-    <div class="form-row cols-4">
       <div class="form-field">
-        {{ form.salary.label_tag }}
+        <label for="{{ form.salary.id_for_label }}">Salary</label>
         {{ form.salary }}
       </div>
-
       <div class="form-field">
-        {{ form.location.label_tag }}
+        <label for="{{ form.location.id_for_label }}">Location</label>
         {{ form.location }}
       </div>
     </div>
-    <div class="form-row cols-2">
-      <div class="form-field">
-        {{ form.skills.label_tag }}
-        {{ form.skills }}
-      </div>
-      <div class="form-field">
-        {{ form.address.label_tag }}
-        {{ form.address }}
-      </div>
-    </div>
 
-    <div class="form-row cols-2">
-      <div class="form-field">
-        {{ form.description.label_tag }}
-        {{ form.description }}
-      </div>
-    </div>
-
-    {% for field in form %}
-      {% if field.name not in "title,salary,location,skills,address,description" %}
-        <div class="form-row cols-1">
+    <div class="create-extra">
+      {% for field in form.visible_fields %}
+        {% if field.name not in "title,salary,location,skills,address,description" %}
           <div class="form-field">
-            {{ field.label_tag }}
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
           </div>
-        </div>
-      {% endif %}
-    {% endfor %}
+        {% endif %}
+      {% endfor %}
+    </div>
 
-    <div class="job-form-actions">
-      <button type="submit" class="btn-post">
-        {% if editing %}Save Changes{% else %}Post{% endif %}
-      </button>
-      <a href="{% url 'jobs.recruiter' %}" class="btn-cancel">Cancel</a>
+    <div class="form-field create-skills">
+      <label for="skills-entry">Needed Skills</label>
+      <div class="skills-chips" id="skills-chips">
+        <input type="text" id="skills-entry" placeholder="+ Add skill" autocomplete="off">
+      </div>
+      {{ form.skills }}
+    </div>
+
+    <div class="create-body">
+      <div class="form-field create-desc">
+        <label for="{{ form.description.id_for_label }}">Description</label>
+        {{ form.description }}
+      </div>
+
+      <div class="form-field create-map">
+        <label>Pin to Map</label>
+        <div class="map-panel">
+          <div id="job-map"></div>
+          <button type="button" id="pin-address-btn" class="pin-btn">Pin here</button>
+        </div>
+      </div>
+
+      <div class="job-form-actions">
+        <button type="submit" class="btn-post">
+          {% if editing %}Save Changes{% else %}Post{% endif %}
+        </button>
+        <a href="{% url 'jobs.recruiter' %}" class="btn-cancel">Cancel</a>
+      </div>
+
     </div>
   </form>
 </div>
+
+<script>
+  (function () {
+    const source = document.getElementById("id_skills");
+    const wrap = document.getElementById("skills-chips");
+    const entry = document.getElementById("skills-entry");
+    if (!source || !wrap || !entry) return;
+
+    source.style.display = "none";
+    source.required = false;
+
+    let skills = source.value.split(",").map((s) => s.trim()).filter(Boolean);
+
+    function sync() {
+      source.value = skills.join(", ");
+    }
+
+    function render() {
+      wrap.querySelectorAll(".skill-chip").forEach((c) => c.remove());
+      skills.forEach((skill, i) => {
+        const chip = document.createElement("span");
+        chip.className = "skill-chip";
+        chip.textContent = skill;
+
+        const x = document.createElement("button");
+        x.type = "button";
+        x.textContent = "×";
+        x.setAttribute("aria-label", "Remove " + skill);
+        x.addEventListener("click", () => {
+          skills.splice(i, 1);
+          sync();
+          render();
+        });
+
+        chip.appendChild(x);
+        wrap.insertBefore(chip, entry);
+      });
+    }
+
+    function add(text) {
+      text.split(",").map((s) => s.trim()).filter(Boolean).forEach((s) => {
+        const exists = skills.some((k) => k.toLowerCase() === s.toLowerCase());
+        if (!exists) skills.push(s);
+      });
+      entry.value = "";
+      sync();
+      render();
+    }
+
+    entry.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === ",") {
+        e.preventDefault();
+        add(entry.value);
+      } else if (e.key === "Backspace" && !entry.value && skills.length) {
+        skills.pop();
+        sync();
+        render();
+      }
+    });
+    entry.addEventListener("blur", () => add(entry.value));
+
+    render();
+    sync();
+  })();
+
+//map
+  let jobMap, jobMarker;
+  const DEFAULT_CENTER = { lat: 33.7756, lng: -84.3963 };
+
+  function setPin(latLng) {
+    if (!jobMarker) {
+      jobMarker = new google.maps.Marker({ map: jobMap, draggable: true });
+      jobMarker.addListener("dragend", () => setPin(jobMarker.getPosition()));
+    }
+    jobMarker.setPosition(latLng);
+    document.getElementById("id_latitude").value = latLng.lat();
+    document.getElementById("id_longitude").value = latLng.lng();
+  }
+
+  // pin thing
+  function pinHere() {
+    const address = document.getElementById("id_address").value.trim();
+    if (!address) {
+      setPin(jobMap.getCenter());
+      return;
+    }
+    new google.maps.Geocoder().geocode({ address }, (results, status) => {
+      if (status === "OK") {
+        const loc = results[0].geometry.location;
+        jobMap.setCenter(loc);
+        jobMap.setZoom(15);
+        setPin(loc);
+      } else {
+        alert("Address not found.");
+      }
+    });
+  }
+
+  function initJobMap() {
+    const lat = parseFloat(document.getElementById("id_latitude").value);
+    const lng = parseFloat(document.getElementById("id_longitude").value);
+    const hasPin = !isNaN(lat) && !isNaN(lng);
+
+    jobMap = new google.maps.Map(document.getElementById("job-map"), {
+      center: hasPin ? { lat, lng } : DEFAULT_CENTER,
+      zoom: hasPin ? 15 : 11,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: false,
+      zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_CENTER },
+    });
+
+    if (hasPin) setPin(new google.maps.LatLng(lat, lng));
+
+    jobMap.addListener("click", (e) => setPin(e.latLng));
+    document.getElementById("pin-address-btn").addEventListener("click", pinHere);
+
+    document.getElementById("id_address").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        pinHere();
+      }
+    });
+  }
+</script>
+<script async
+  src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initJobMap">
+</script>
 
 {% endblock %}

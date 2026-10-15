@@ -116,9 +116,9 @@
                 Edit
             </a>
 
-            <a href="{% url 'jobs.delete' job.id %}" class="btn btn-danger">
-                Delete
-            </a>
+            <form method="POST" action="{% url 'jobs.delete' job.id %}" class="d-inline"> {% csrf_token %}
+              <button type="submit" class="btn btn-danger">Delete</button>
+            </form>
             {% endif %}
           </div>
         </div>
