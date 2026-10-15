@@ -28,22 +28,22 @@ class Profile(models.Model):
     # name (first, last, visibility)
     first_name = models.CharField(max_length=75, blank=True)
     last_name = models.CharField(max_length=75, blank=True)
-    name_visible = models.BooleanField(default=False)
+    name_visible = models.BooleanField(default=True)
  
     # profile picture
     profile_picture = models.ImageField(upload_to="profile_pictures/", blank=True, null=True)
-    picture_visible = models.BooleanField(default=False)
+    picture_visible = models.BooleanField(default=True)
  
     # headline, visibility
     headline = models.TextField(blank=True)
-    headline_visible = models.BooleanField(default=False)
+    headline_visible = models.BooleanField(default=True)
  
     # bio
     bio = models.TextField(blank=True)
  
     # location, visibility
     location = models.CharField(max_length=200, blank=True)
-    location_visible = models.BooleanField(default=False)
+    location_visible = models.BooleanField(default=True)
   
     # date created and updated
     created_at = models.DateTimeField(auto_now_add=True)
@@ -83,7 +83,7 @@ class Education(models.Model):
     institution = models.CharField(max_length=150)
     dates = models.CharField(max_length=100, blank=True, help_text="e.g. August 2025 - December 2028")
     notes = models.TextField(blank=True)
-    visible = models.BooleanField(default=False)
+    visible = models.BooleanField(default=True)
  
     class Meta:
         ordering = ["id"]
@@ -97,7 +97,7 @@ class WorkExperience(models.Model):
     title = models.CharField(max_length=200)
     dates = models.CharField(max_length=100, blank=True, help_text="e.g. September 2025 - Present")
     description = models.TextField(blank=True)
-    visible = models.BooleanField(default=False)
+    visible = models.BooleanField(default=True)
  
     class Meta:
         ordering = ["id"]
@@ -109,7 +109,7 @@ class WorkExperience(models.Model):
 class Skill(models.Model):
     profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="skills")
     name = models.CharField(max_length=60)
-    skills_visible = models.BooleanField(default=False)
+    skills_visible = models.BooleanField(default=True)
  
     class Meta:
         ordering = ["name"]
@@ -126,7 +126,7 @@ class Skill(models.Model):
 class Link(models.Model):
     profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="links")
     url = models.URLField()
-    visible = models.BooleanField(default=False)
+    visible = models.BooleanField(default=True)
  
     def __str__(self):
         return self.url
