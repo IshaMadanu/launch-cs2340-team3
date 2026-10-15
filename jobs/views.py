@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from .models import Job, CartItem, Application
 from accounts.models import Profile
 from .forms import JobForm
+from django.urls import reverse
 from django.core.exceptions import PermissionDenied
 from functools import wraps
 from django.contrib import messages
@@ -82,12 +83,13 @@ def create_job(request):
             return redirect('jobs.recruiter')
     else: 
         form = JobForm() 
-        jobs = Job.objects.all()
+    
+
     return render(request, 'jobs/job_form.html', {
-        'jobs': jobs,
         'form' : form,
         'page_title': 'Post a Job',
         'editing': False,
+        'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
     })
 
 
@@ -106,11 +108,11 @@ def edit_job(request, id):
     else:
         form = JobForm(instance=job)
 
-    jobs = Job.objects.all()
 
     return render(request, 'jobs/job_form.html', {
-        'jobs': jobs,
         'form': form,
+        'page_title': 'Edit Job',
+        'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
         'editing': True,
     })
 
@@ -270,9 +272,27 @@ def candidate_search(request):
     )
 
 def job_map(request):
-    jobs = Job.objects.all()
+    jobs = (
+        Job.objects
+        .exclude(latitude__isnull=True)
+        .exclude(longitude__isnull=True)
+    )
+
+    jobs_data = [
+        {
+            'id': job.id,
+            'title': job.title,
+            'location': job.location,
+            'salary': job.salary,
+            'work_type': job.get_work_type_display(),
+            'lat': job.latitude,
+            'lng': job.longitude,
+            'url': reverse('jobs.show', args=[job.id]),
+        }
+        for job in jobs
+    ]
 
     return render(request, 'jobs/map.html', {
-        'jobs': jobs,
+        'jobs_data': jobs_data,
         'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
     })

@@ -717,7 +717,7 @@ margin-bottom: 6px;
 }
 
 .form-field textarea {
-    min-height: 220px;
+    min-height: 45px;
     resize: vertical;
     background: #f4f4f8;
     line-height: 1.5;
@@ -969,4 +969,270 @@ margin-bottom: 6px;
     padding: 13px 38px;
     font-size: 15px;
     cursor: pointer;
+}
+
+/*make job*/
+.job-form-page.left-aligned {
+    padding-left: 90px;
+    padding-right: 90px;
+}
+
+.job-form-page.left-aligned .job-form {
+    max-width: none;
+    margin: 0;
+}
+
+.map-page .map-count {
+    color: #d5d4e2;
+    font-size: 14px;
+    margin: 0 0 12px;
+}
+
+.map-page .map-layout {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 16px;
+    align-items: start;
+}
+
+.map-page .map-job-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    height: 550px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.map-page .map-job-list li {
+    background: white;
+    border-radius: 8px;
+    padding: 10px 14px;
+}
+
+.map-page .map-job-list a {
+    display: block;
+    color: #11152e;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.map-page .map-job-list a:hover {
+    color: #9a55e8;
+}
+
+.map-page .map-job-list small {
+    color: #62647a;
+}
+
+.map-popup {
+    color: #11152e;
+    font-size: 13px;
+}
+
+.map-popup a {
+    display: inline-block;
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .map-page .map-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .map-page .map-job-list {
+        height: auto;
+        max-height: 300px;
+    }
+}
+
+.map-panel #job-map {
+    position: absolute;
+    inset: 0;
+}
+
+.map-hint {
+    display: block;
+    margin-top: 6px;
+    color: #d5d4e2;
+    font-size: 12px;
+}
+
+
+.job-create .form-field label {
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.job-create .form-field input[type="text"],
+.job-create .form-field input[type="number"],
+.job-create .form-field select {
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-weight: 600;
+}
+
+/* Row 1 */
+.job-create .create-top {
+    display: grid;
+    grid-template-columns: 3fr 1.2fr 1.2fr;
+    gap: 18px 22px;
+    margin-bottom: 18px;
+}
+
+.job-create .create-extra {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px 22px;
+}
+
+.job-create .create-extra:not(:empty) {
+    margin-bottom: 18px;
+}
+
+.job-create .create-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+        "skills  address"
+        "desc    map"
+        "actions map";
+    gap: 18px 22px;
+}
+
+.job-create .create-skills  { grid-area: skills; }
+.job-create .create-address { grid-area: address; }
+.job-create .create-desc    { grid-area: desc; display: flex; flex-direction: column; }
+.job-create .create-map     { grid-area: map; display: flex; flex-direction: column; }
+
+/* Skill round thingys */
+.job-create .skills-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.job-create .skill-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: white;
+    color: #12152d;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 22px;
+    border-radius: 999px;
+}
+
+.job-create .skill-chip button {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #62647a;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.job-create .skill-chip button:hover {
+    color: #b44b5b;
+}
+
+.job-create .form-field .skills-chips input[type="text"] {
+    width: auto;
+    flex: 1;
+    min-width: 130px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    font-weight: 600;
+}
+
+.job-create .create-desc textarea {
+    flex: 1;
+    min-height: 320px;
+    border-radius: 10px;
+    padding: 16px 18px;
+    font-size: 15px;
+}
+
+.job-create .create-map .map-panel {
+    flex: 1;
+    min-height: 320px;
+    border-radius: 10px;
+}
+
+.job-create .pin-btn {
+    background: linear-gradient(90deg, #9e74f4, #21c5f4);
+    color: #10132d;
+    border-radius: 10px;
+    padding: 10px 24px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.job-create .job-form-actions {
+    grid-area: actions;
+    margin-top: 0;
+    gap: 22px;
+}
+
+.job-create .job-form-actions .btn-post,
+.job-create .job-form-actions .btn-cancel {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 20px;
+    font-weight: 500;
+}
+
+.job-create .job-form-actions .btn-post {
+    background: linear-gradient(90deg, #9e74f4, #21c5f4);
+    color: #10132d;
+}
+
+.job-create .job-form-actions .btn-post:hover {
+    transform: translateY(-1px);
+}
+
+.job-create .job-form-actions .btn-cancel {
+    background: white;
+    color: #62647a;
+}
+
+.job-create #id_location,
+.job-create #id_address {
+    height: 45px;
+    min-height: 0;
+    resize: none;
+    overflow: hidden;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-weight: 600;
+    background: white;
+}
+
+@media (max-width: 900px) {
+    .job-create .create-top {
+        grid-template-columns: 1fr;
+    }
+
+    .job-create .create-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+            "skills  skills"
+            "desc    address"
+            "desc    map"
+            "actions map";
+        gap: 18px 22px;
+    }
 }

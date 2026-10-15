@@ -20,7 +20,7 @@
             id="location"
             type="text"
             value="266 Ferst Dr NW, Atlanta, GA 30332">
-          <button class="map-go-btn" onclick="findLocation()">Go</button>
+          <button type="button" class="map-go-btn" onclick="findLocation()">Go</button>
         </div>
 
         <div>
@@ -37,73 +37,167 @@
             oninput="updateRadius()">
         </div>
       </div>
-     <div id="map" style="width: 100%; height: 550px;"></div>
+
+      <p class="map-count">
+        <span id="jobCount">0</span> job(s) within your radius
+      </p>
+
+      <div class="map-layout">
+        <div id="map"></div>
+        <ul id="jobList" class="map-job-list"></ul>
+      </div>
     </div>
 
-    <script>
-    let map;
-    let userMarker;
-    let radiusCircle;
+    {{ jobs_data|json_script:"jobs-data" }}
 
-    const defaultLocation = {
-        lat: 33.7756,
-        lng: -84.3963
-    };
+<script>
+  const MILES_TO_METERS = 1609.34;
+  const defaultLocation = { lat: 33.7756, lng: -84.3963 };
 
-    function initMap() {
-        map = new google.maps.Map(document.getElementById("map"), {
-            center: defaultLocation,
-            zoom: 12
-        });
+  let map, userMarker, radiusCircle, infoWindow;
+  let jobMarkers = [];
+  let userPosition = defaultLocation;
 
-        userMarker = new google.maps.Marker({
-            position: defaultLocation,
-            map: map,
-            title: "Your location"
-        });
+  function distanceMiles(a, b) {
+    const R = 3958.8;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
 
-        radiusCircle = new google.maps.Circle({
-            map: map,
-            center: defaultLocation,
-            radius: 50 * 1609.34,
-            fillOpacity: 0.2,
-            strokeOpacity: 0.5
-        });
-    }
+  function buildPopup(job) {
+    const box = document.createElement("div");
+    box.className = "map-popup";
 
-    function updateRadius() {
-        const miles = document.getElementById("radius").value;
+    const title = document.createElement("strong");
+    title.textContent = job.title;
+    box.appendChild(title);
 
-        document.getElementById("radiusValue").textContent = miles;
+    const lines = [job.location, job.work_type];
+    if (job.salary) lines.push("$" + Number(job.salary).toLocaleString());
+    lines.filter(Boolean).forEach((text) => {
+      const p = document.createElement("div");
+      p.textContent = text;
+      box.appendChild(p);
+    });
 
-        radiusCircle.setRadius(miles * 1609.34);
-    }
+    const link = document.createElement("a");
+    link.href = job.url;
+    link.textContent = "View job";
+    box.appendChild(link);
 
-    function findLocation() {
-        const address = document.getElementById("location").value;
-        const geocoder = new google.maps.Geocoder();
+    return box;
+  }
 
-        geocoder.geocode(
-            { address: address },
-            function(results, status) {
-                if (status === "OK") {
-                    const location = results[0].geometry.location;
+  function initMap() {
+    map = new google.maps.Map(document.getElementById("map"), {
+      center: defaultLocation,
+      zoom: 9,
+    });
 
-                    map.setCenter(location);
-                    userMarker.setPosition(location);
-                    radiusCircle.setCenter(location);
-                } else {
-                    alert("Location not found.");
-                }
-            }
-        );
-    }
-    </script>
+    userMarker = new google.maps.Marker({
+      position: defaultLocation,
+      map: map,
+      title: "Your location",
+      icon: "http://maps.google.com/mapfiles/ms/icons/blue-dot.png",
+    });
 
-    <script async
-        src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initMap">
-    </script>
+    radiusCircle = new google.maps.Circle({
+      map: map,
+      center: defaultLocation,
+      radius: 50 * MILES_TO_METERS,
+      fillOpacity: 0.15,
+      strokeOpacity: 0.5,
+    });
 
-  </div>
-</div>
+    infoWindow = new google.maps.InfoWindow();
+
+    const jobs = JSON.parse(document.getElementById("jobs-data").textContent);
+
+    jobs.forEach((job) => {
+      const marker = new google.maps.Marker({
+        position: { lat: job.lat, lng: job.lng },
+        map: map,
+        title: job.title,
+      });
+
+      marker.addListener("click", () => {
+        infoWindow.setContent(buildPopup(job));
+        infoWindow.open(map, marker);
+      });
+
+      jobMarkers.push({ job, marker });
+    });
+
+    refreshJobs();
+  }
+
+  function refreshJobs() {
+    const miles = Number(document.getElementById("radius").value);
+    const list = document.getElementById("jobList");
+    list.innerHTML = "";
+    let count = 0;
+
+    jobMarkers
+      .map((item) => ({
+        ...item,
+        dist: distanceMiles(userPosition, { lat: item.job.lat, lng: item.job.lng }),
+      }))
+      .sort((a, b) => a.dist - b.dist)
+      .forEach(({ job, marker, dist }) => {
+        const inRange = dist <= miles;
+        marker.setVisible(inRange);
+        if (!inRange) return;
+        count++;
+
+        const li = document.createElement("li");
+
+        const a = document.createElement("a");
+        a.href = job.url;
+        a.textContent = job.title;
+        li.appendChild(a);
+
+        const small = document.createElement("small");
+        small.textContent = dist.toFixed(1) + " mi away";
+        li.appendChild(small);
+
+        li.addEventListener("mouseenter", () => marker.setAnimation(google.maps.Animation.BOUNCE));
+        li.addEventListener("mouseleave", () => marker.setAnimation(null));
+
+        list.appendChild(li);
+      });
+
+    document.getElementById("jobCount").textContent = count;
+  }
+
+  function updateRadius() {
+    const miles = document.getElementById("radius").value;
+    document.getElementById("radiusValue").textContent = miles;
+    radiusCircle.setRadius(miles * MILES_TO_METERS);
+    refreshJobs();
+  }
+
+  function findLocation() {
+    const address = document.getElementById("location").value;
+    new google.maps.Geocoder().geocode({ address: address }, function (results, status) {
+      if (status === "OK") {
+        const loc = results[0].geometry.location;
+        userPosition = { lat: loc.lat(), lng: loc.lng() };
+        map.setCenter(loc);
+        userMarker.setPosition(loc);
+        radiusCircle.setCenter(loc);
+        refreshJobs();
+      } else {
+        alert("Location not found.");
+      }
+    });
+  }
+</script>
+<script async
+  src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initMap">
+</script>
 {% endblock %}
