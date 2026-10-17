@@ -126,6 +126,9 @@ def delete_job(request, id):
     return redirect('jobs.recruiter')
 
 #Both:
+def normalize_skill(skill):
+    return skill.strip().casefold()
+
 
 def index(request):
     jobs = Job.objects.all()
@@ -160,13 +163,56 @@ def index(request):
     elif visa == 'no':
         jobs = jobs.filter(visa_sponsorship=False)
 
+
+    
+    recommended_jobs = []
+
+    is_candidate = (
+        request.user.is_authenticated
+        and getattr(getattr(request.user, 'account', None), 'role', None) == 'candidate'
+    )
+
+    if is_candidate:
+        profile = Profile.objects.filter(user=request.user).prefetch_related('skills').first()
+
+        if profile:
+            candidate_skills = {
+                normalize_skill(skill.name)
+                for skill in profile.skills.all()
+                if skill.name.strip()
+            }
+
+            for job in jobs:
+                job_skills = {
+                    normalize_skill(skill)
+                    for skill in job.skills.split(',')
+                    if skill.strip()
+                }
+
+                job.matched_skills = sorted(candidate_skills & job_skills)
+                job.match_count = len(job.matched_skills)
+
+            recommended_jobs = [
+                job for job in jobs
+                if job.match_count > 0
+            ]
+            recommended_jobs.sort(
+                key=lambda job: (-job.match_count, job.title.casefold())
+            )
+            recommended_jobs = recommended_jobs[:5]
+
+
     template_data = {
         'title': 'Jobs',
         'jobs': jobs,
+    
     }
 
     return render(request, 'jobs/index.html', {
-        'template_data': template_data
+        'template_data': template_data,
+        'recommended_jobs': recommended_jobs,
+        'show_recommendations': is_candidate,
+
     })
 
 def show(request, id):
