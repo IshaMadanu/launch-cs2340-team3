@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  .inbox-list { list-style: none; padding: 0; margin: 0; max-width: 640px; }
+  .inbox-list li { border-bottom: 1px solid #e5e7eb; }
+  .inbox-list a { display: flex; align-items: center; gap: 12px; padding: 14px 8px; text-decoration: none; color: inherit; }
+  .inbox-list a:hover { background: #f9fafb; }
+  .inbox-name { flex: 1; font-weight: 600; }
+  .inbox-time { color: #6b7280; font-size: 0.85rem; }
+  .inbox-badge { background: #2563eb; color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 0.75rem; }
+</style>
+
+<h1>Inbox</h1>
+
+{% if conversations %}
+  <ul class="inbox-list">
+    {% for conversation in conversations %}
+      <li>
+        <a href="{% url 'inbox:detail' conversation.pk %}">
+          {# TODO: respect the candidate's name visibility setting when the viewer is a recruiter #}
+          <span class="inbox-name">
+            {{ conversation.other.get_full_name|default:conversation.other.username }}
+          </span>
+          {% if conversation.unread_count %}
+            <span class="inbox-badge">{{ conversation.unread_count }}</span>
+          {% endif %}
+          <span class="inbox-time">{{ conversation.last_message_at|timesince }} ago</span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>No messages yet.</p>
+{% endif %}
+{% endblock %}

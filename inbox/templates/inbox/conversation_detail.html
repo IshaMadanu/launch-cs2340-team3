@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  .thread { max-width: 640px; }
+  .thread-messages { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+  .msg { max-width: 75%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; word-wrap: break-word; }
+  .msg-mine { align-self: flex-end; background: #2563eb; color: #fff; }
+  .msg-theirs { align-self: flex-start; background: #f3f4f6; color: #111827; }
+  .msg-time { display: block; font-size: 0.7rem; opacity: 0.7; margin-top: 4px; }
+  .thread-form textarea { width: 100%; box-sizing: border-box; }
+  .thread-form .errorlist { color: #b91c1c; list-style: none; padding: 0; margin: 4px 0; }
+</style>
+
+<div class="thread">
+  <p><a href="{% url 'inbox:list' %}">&larr; Back to inbox</a></p>
+
+  <h1>{{ other.get_full_name|default:other.username }}</h1>
+
+  <div class="thread-messages">
+    {% for message in messages_list %}
+      <div class="msg {% if message.sender_id == user.pk %}msg-mine{% else %}msg-theirs{% endif %}">
+        {{ message.body }}
+        <span class="msg-time">{{ message.created_at|date:"M j, g:i a" }}</span>
+      </div>
+    {% empty %}
+      <p>No messages yet. Say hello!</p>
+    {% endfor %}
+  </div>
+
+  <form method="post" class="thread-form">
+    {% csrf_token %}
+    {{ form.body.errors }}
+    {{ form.body }}
+    <button type="submit">Send</button>
+  </form>
+</div>
+{% endblock %}
