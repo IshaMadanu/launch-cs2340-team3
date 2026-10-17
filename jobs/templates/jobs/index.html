@@ -16,7 +16,9 @@
     {% endif %}
     <form method="GET" action="{% url 'jobs.index' %}">
       <div class="job-main-search">
+        <label for="job-search-input" class="visually-hidden">Search jobs</label>
         <input
+          id="job-search-input"
           type="text"
           name="search"
           placeholder="Search for job titles or skills..."
@@ -76,6 +78,47 @@
 </div>
 
   <div class="container">
+
+  {% if show_recommendations %}
+    <section class="mb-4">
+      <h2>Recommended for you</h2>
+
+      {% if recommended_jobs %}
+        <div class="row">
+          {% for job in recommended_jobs %}
+            <div class="col-md-4 col-lg-3 mb-2">
+              <div class="p-2 card align-items-center pt-4">
+                {% if job.image %}
+                  <img src="{{ job.image.url }}" class="card-img-top rounded img-card-200">
+                {% endif %}
+                <div class="card-body text-center">
+                  <a href="{% url 'jobs.show' id=job.id %}" class="btn bg-dark text-white">
+                    {{job.title}}
+                  </a>
+                  <p class="mt-2 mb-1">
+                    {{ job.match_count }} skill{{ job.match_count|pluralize }} match
+                  </p>
+                  <p class="small text-muted">
+                    Matched: {{ job.matched_skills|join:", " }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p>
+          Add skills to your
+          <a href="{% url 'edit' %}">profile</a>
+          to get personalized job recommendations.
+        </p>
+      {% endif %}
+    </section>
+  {% endif %}
+  </div>
+
+  <div class="container">
+    <h2>All Jobs</h2>
     {% if creating or editing %}
       <div class="card mb-4">
         <div class="card-body"> 
