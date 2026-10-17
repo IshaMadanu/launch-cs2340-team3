@@ -1,5 +1,5 @@
 from django.db import models
-form django.conf import settings
+from django.conf import settings
 
 # Create your models here.
 class Conversation(models.Model):
@@ -19,7 +19,7 @@ class Conversation(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueContraint(
+            models.UniqueConstraint(
                 fields=["person_one", "person_two"],
                 name="unique_conversation_thread",
             ),
