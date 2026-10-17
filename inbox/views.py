@@ -27,14 +27,14 @@ def inbox_list(request):
             ),
         )
 
-        .fitler(last_message_at__isnull=False)
+        .filter(last_message_at__isnull=False)
         .order_by("-last_message_at")
     )
 
     for conversation in conversations:
         conversation.other = conversation.other_participant(request.user)
         
-    return render(reauest, "inbox/inbox_list.html", {"conversations": conversations})
+    return render(request, "inbox/inbox_list.html", {"conversations": conversations})
 
 @login_required
 def conversation_detail(request, pk):
