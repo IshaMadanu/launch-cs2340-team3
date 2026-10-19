@@ -27,6 +27,10 @@
             </a>
             <p class="mt-2 mb-0">{{ job.location }}</p>
             <p class="mb-2">${{ job.salary }}</p>
+            <a href="{% url 'jobs.pipeline' job.id %}" class="figma-view-btn mb-2">
+              <i class="fa-solid fa-table-columns"></i>
+              Application Pipeline
+            </a>
             <a href="{% url 'jobs.edit' job.id %}" class="btn btn-secondary">
               Edit
             </a>
