@@ -27,6 +27,29 @@
             </a>
             <p class="mt-2 mb-0">{{ job.location }}</p>
             <p class="mb-2">${{ job.salary }}</p>
+
+            <hr>
+            <h5>Recommended candidates</h5>
+
+            {% for profile in job.recommended_candidates %}
+              <div class="mb-3">
+                <a href="{% url 'detail_public' profile.user.username %}">
+                  {% if profile.name_visible and profile.full_name %}
+                    {{ profile.full_name }}
+                  {% else %}
+                    {{ profile.user.username }}
+                  {% endif %}
+                </a>
+
+                <div class="small text-muted">
+                  {{ profile.match_count }} skill{{ profile.match_count|pluralize }} match
+                  — {{ profile.matched_skills|join:", " }}
+                </div>
+              </div>
+            {% empty %}
+              <p class="small text-muted">No candidates match this job’s listed skills yet.</p>
+            {% endfor %}
+
             <a href="{% url 'jobs.edit' job.id %}" class="btn btn-secondary">
               Edit
             </a>

@@ -32,7 +32,46 @@ def recruiter_required(view_func):
 
 @recruiter_required
 def recruiter_jobs(request):
-    jobs = request.user.jobs.all()
+    jobs = list(request.user.jobs.all())
+    
+    candidates = (
+        Profile.objects
+        .filter(user__account__role='candidate')
+        .select_related('user')
+        .prefetch_related('skills')
+    )
+
+    for job in jobs:
+        job_skills = {
+            normalize_skill(skill)
+            for skill in job.skills.split(',')
+            if skill.strip()
+        }
+
+        matched_candidates = []
+
+        for profile in candidates:
+            candidate_skills = {
+                normalize_skill(skill.name)
+                for skill in profile.skills.all()
+                if skill.skills_visible and skill.name.strip()
+            }
+
+            matched_skills = sorted(job_skills & candidate_skills)
+
+            if matched_skills:
+                profile.matched_skills = matched_skills
+                profile.match_count = len(matched_skills)
+                matched_candidates.append(profile)
+
+        matched_candidates.sort(
+            key=lambda profile: (
+                -profile.match_count,
+                profile.user.username.casefold(),
+            )
+        )
+        job.recommended_candidates = matched_candidates[:5]
+
 
     return render(
         request, 
@@ -285,8 +324,66 @@ def candidate_search(request):
     bio, work experience, or education.
     """
     query = request.GET.get("q", "").strip()
+    jobs = list(Job.objects.filter(recruiter=request.user))
 
-    results = Profile.objects.all()
+    candidate_profiles = (
+        Profile.objects
+        .filter(user__account__role="candidate")
+        .select_related("user")
+        .prefetch_related("skills")
+    )
+    recommended_candidates = []
+
+    for profile in candidate_profiles:
+        candidate_skills = {
+            normalize_skill(skill.name)
+            for skill in profile.skills.all()
+            if skill.skills_visible and skill.name.strip()
+        }
+
+        best_match = None
+
+        for job in jobs:
+            job_skills = {
+                normalize_skill(skill)
+                for skill in job.skills.split(",")
+                if skill.strip()
+            }
+            matched_skills = sorted(candidate_skills & job_skills)
+
+            if not matched_skills:
+                continue
+
+            if (
+                best_match is None
+                or len(matched_skills) > len(best_match["matched_skills"])
+                or (
+                    len(matched_skills) == len(best_match["matched_skills"])
+                    and job.title.casefold() < best_match["job"].title.casefold()
+                )
+            ):
+                best_match = {
+                    "job": job,
+                    "matched_skills": matched_skills,
+                }
+        if best_match:
+            profile.recommended_job = best_match["job"]
+            profile.matched_skills = best_match["matched_skills"]
+            profile.match_count = len(best_match["matched_skills"])
+            recommended_candidates.append(profile)
+
+            recommended_candidates.sort(
+        key=lambda profile: (
+            -profile.match_count,
+            profile.user.username.casefold(),
+        )
+    )
+
+    results = Profile.objects.filter(
+        user__account__role="candidate"
+    )
+
+    # results = Profile.objects.all()
 
     if query:
         results = results.filter(
@@ -314,6 +411,7 @@ def candidate_search(request):
         {
             "query": query,
             "results": results,
+             "recommended_candidates": recommended_candidates[:5],
         },
     )
 
