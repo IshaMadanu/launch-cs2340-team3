@@ -1,0 +1,104 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="cart-page bg-index">
+    <div class="cart-container">
+
+        <h2 class="text-white mb-4">My Applications</h2>
+
+        {% if applications %}
+
+            {% for application in applications %}
+
+                <div class="figma-job-card">
+
+                    <!-- LEFT SIDE -->
+                    <div class="figma-job-main">
+
+                        {% if application.job.image %}
+                            <div class="figma-logo-box">
+                                <img
+                                    src="{{ application.job.image.url }}"
+                                    alt="{{ application.job.title }}"
+                                >
+                            </div>
+                        {% endif %}
+
+                        <div class="figma-job-title">
+
+                            <div class="figma-company">
+                                POSTED BY {{ application.job.recruiter.username }}
+                            </div>
+
+                            <h3>{{ application.job.title }}</h3>
+
+                        </div>
+
+                    </div>
+
+                    <!-- MIDDLE -->
+                    <div class="figma-job-details">
+
+                        <div class="figma-meta-row">
+
+                            <span class="figma-meta">
+                                <i class="fa-solid fa-location-dot"></i>
+                                {{ application.job.location }}
+                            </span>
+
+                            <span class="figma-meta">
+                                Applied: {{ application.date|date:"M d, Y" }}
+                            </span>
+
+                        </div>
+
+                        <div class="figma-skills-row">
+
+                            <span class="figma-skill">
+                                Status: {{ application.get_status_display }}
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <!-- RIGHT SIDE -->
+                    <div class="figma-cart-actions">
+
+                        <a
+                            href="{% url 'jobs.show' application.job.id %}"
+                            class="figma-view-btn"
+                        >
+                            View Job
+                        </a>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="figma-empty-cart">
+
+                <h2>No applications yet</h2>
+
+                <p>
+                    Jobs you apply to will appear here.
+                </p>
+
+                <a href="{% url 'jobs.index' %}" class="figma-view-btn">
+                    Browse Jobs
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock content %}

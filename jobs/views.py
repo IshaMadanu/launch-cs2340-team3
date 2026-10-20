@@ -32,7 +32,46 @@ def recruiter_required(view_func):
 
 @recruiter_required
 def recruiter_jobs(request):
-    jobs = request.user.jobs.all()
+    jobs = list(request.user.jobs.all())
+    
+    candidates = (
+        Profile.objects
+        .filter(user__account__role='candidate')
+        .select_related('user')
+        .prefetch_related('skills')
+    )
+
+    for job in jobs:
+        job_skills = {
+            normalize_skill(skill)
+            for skill in job.skills.split(',')
+            if skill.strip()
+        }
+
+        matched_candidates = []
+
+        for profile in candidates:
+            candidate_skills = {
+                normalize_skill(skill.name)
+                for skill in profile.skills.all()
+                if skill.skills_visible and skill.name.strip()
+            }
+
+            matched_skills = sorted(job_skills & candidate_skills)
+
+            if matched_skills:
+                profile.matched_skills = matched_skills
+                profile.match_count = len(matched_skills)
+                matched_candidates.append(profile)
+
+        matched_candidates.sort(
+            key=lambda profile: (
+                -profile.match_count,
+                profile.user.username.casefold(),
+            )
+        )
+        job.recommended_candidates = matched_candidates[:5]
+
 
     return render(
         request, 
@@ -70,6 +109,75 @@ def applicant_detail(request, id, application_id):
         'application': application,
         'profile': application.user.profile,
     })    
+
+
+@recruiter_required
+def application_pipeline(request, id):
+    job = get_object_or_404(
+        Job, id=id, recruiter=request.user
+    )
+
+    applications = list(
+        Application.objects
+        .filter(job=job)
+        .select_related('user', 'job')
+        .order_by('-date')
+    )
+
+    for application in applications:
+        application.skills_list = [
+            skill.strip()
+            for skill in application.job.skills.split(',')
+            if skill.strip()
+        ]
+
+    return render(request, 'jobs/application_board.html', {
+        'columns': build_application_board(applications),
+        'page_title': 'Application Pipeline',
+        'page_description': f'Manage applicants for {job.title}',
+        'can_manage': True,
+    })
+
+
+@recruiter_required
+def update_application_status(request, application_id):
+    if request.method != 'POST':
+        return redirect('jobs.recruiter')
+
+    application = get_object_or_404(
+        Application,
+        id=application_id,
+        job__recruiter=request.user
+    )
+
+    stages = [
+        'applied',
+        'review',
+        'interview',
+        'offer',
+        'closed',
+    ]
+
+    action = request.POST.get('action')
+
+    if action == 'closed':
+        application.status = 'closed'
+
+    elif action == 'next':
+        current_index = stages.index(application.status)
+
+        if current_index < len(stages) - 1:
+            application.status = stages[current_index + 1]
+
+    else:
+        messages.error(request, 'Invalid status action.')
+        return redirect('jobs.pipeline', id=application.job.id)
+
+    application.save(update_fields=['status'])
+
+    messages.success(request, 'Application status updated.')
+
+    return redirect('jobs.pipeline', id=application.job.id)
 
 @recruiter_required
 def create_job(request):
@@ -269,6 +377,8 @@ def remove_from_cart(request, id):
 
 @login_required
 def apply(request, id):
+    job = get_object_or_404(Job, id=id)
+
     if request.method == 'POST':
         job = Job.objects.get(id=id)
         application = Application()
@@ -277,7 +387,57 @@ def apply(request, id):
         application.user = request.user
         application.save()
         messages.success(request, "Application sent!")
+        Application.objects.create(
+            note=request.POST.get('note', ''),
+            job=job,
+            user=request.user
+        )
+
+        messages.success(request, 'Application submitted successfully!')
+        return redirect('jobs.my_applications')
+
     return redirect('jobs.show', id=id)
+
+
+def build_application_board(applications):
+    columns = []
+
+    for value, label in Application.STATUS_CHOICES:
+        columns.append({
+            'status': value,
+            'label': label,
+            'applications': [
+                app for app in applications
+                if app.status == value
+            ]
+        })
+
+    return columns
+
+@login_required
+def my_applications(request):
+    applications = list(
+        Application.objects
+        .filter(user=request.user)
+        .select_related('job', 'job__recruiter')
+        .order_by('-date')
+    )
+
+    for application in applications:
+        application.skills_list = [
+            skill.strip()
+            for skill in application.job.skills.split(',')
+            if skill.strip()
+        ]
+
+    columns = build_application_board(applications)
+
+    return render(request, 'jobs/application_board.html', {
+        'columns': columns,
+        'page_title': 'Tracking your trajectory',
+        'page_description': 'Track what stage your applications are in for different jobs!',
+        'can_manage': False,
+    })
 
 @recruiter_required
 def candidate_search(request):
@@ -286,8 +446,66 @@ def candidate_search(request):
     bio, work experience, or education.
     """
     query = request.GET.get("q", "").strip()
+    jobs = list(Job.objects.filter(recruiter=request.user))
 
-    results = Profile.objects.all()
+    candidate_profiles = (
+        Profile.objects
+        .filter(user__account__role="candidate")
+        .select_related("user")
+        .prefetch_related("skills")
+    )
+    recommended_candidates = []
+
+    for profile in candidate_profiles:
+        candidate_skills = {
+            normalize_skill(skill.name)
+            for skill in profile.skills.all()
+            if skill.skills_visible and skill.name.strip()
+        }
+
+        best_match = None
+
+        for job in jobs:
+            job_skills = {
+                normalize_skill(skill)
+                for skill in job.skills.split(",")
+                if skill.strip()
+            }
+            matched_skills = sorted(candidate_skills & job_skills)
+
+            if not matched_skills:
+                continue
+
+            if (
+                best_match is None
+                or len(matched_skills) > len(best_match["matched_skills"])
+                or (
+                    len(matched_skills) == len(best_match["matched_skills"])
+                    and job.title.casefold() < best_match["job"].title.casefold()
+                )
+            ):
+                best_match = {
+                    "job": job,
+                    "matched_skills": matched_skills,
+                }
+        if best_match:
+            profile.recommended_job = best_match["job"]
+            profile.matched_skills = best_match["matched_skills"]
+            profile.match_count = len(best_match["matched_skills"])
+            recommended_candidates.append(profile)
+
+            recommended_candidates.sort(
+        key=lambda profile: (
+            -profile.match_count,
+            profile.user.username.casefold(),
+        )
+    )
+
+    results = Profile.objects.filter(
+        user__account__role="candidate"
+    )
+
+    # results = Profile.objects.all()
 
     if query:
         results = results.filter(
@@ -315,6 +533,7 @@ def candidate_search(request):
         {
             "query": query,
             "results": results,
+             "recommended_candidates": recommended_candidates[:5],
         },
     )
 
@@ -341,5 +560,45 @@ def job_map(request):
 
     return render(request, 'jobs/map.html', {
         'jobs_data': jobs_data,
+        'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
+    })
+
+@recruiter_required
+def candidate_map(request):
+    applications = (
+        Application.objects
+        .filter(job__recruiter=request.user)
+        .select_related('user', 'user__profile')
+        .order_by('user_id')
+    )
+
+    candidates = {}
+    for application in applications:
+        user = application.user
+
+        if user.id in candidates:
+            continue
+
+        profile = getattr(user, 'profile', None)
+        if not profile:
+            continue
+
+        if not profile.location_visible or not profile.location.strip():
+            continue
+
+        full_name = (
+            f"{profile.first_name} {profile.last_name}".strip()
+            if profile.name_visible
+            else "Applicant"
+        )
+
+        candidates[user.id] = {
+            'id': user.id,
+            'name': full_name or 'Applicant',
+            'location': profile.location.strip(),
+        }
+
+    return render(request, 'jobs/candidate_map.html', {
+        'candidates_data': list(candidates.values()),
         'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
     })

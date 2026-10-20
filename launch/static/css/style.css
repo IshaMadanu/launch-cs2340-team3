@@ -1008,6 +1008,7 @@ margin-bottom: 6px;
 
 .map-page .map-job-list li {
     background: white;
+    color: #11152e;
     border-radius: 8px;
     padding: 10px 14px;
 }
@@ -1234,5 +1235,177 @@ margin-bottom: 6px;
             "desc    map"
             "actions map";
         gap: 18px 22px;
+    }
+}
+
+.application-board-page {
+    min-height: calc(100vh - 56px);
+    background: linear-gradient(
+        110deg,
+        #101427 0%,
+        #252052 50%,
+        #5420a1 100%
+    );
+    padding: 35px 0 100px;
+    font-family: 'Poppins', sans-serif;
+}
+
+.application-board-container {
+    width: 94%;
+    max-width: 1500px;
+    margin: 0 auto;
+}
+
+.application-board-header {
+    margin-bottom: 38px;
+}
+
+.application-board-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 6px;
+}
+
+.application-board-header p {
+    color: #d5d4e2;
+    font-size: 13px;
+}
+
+/* FIVE COLUMNS */
+
+.application-board {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(180px, 1fr));
+    gap: 24px;
+    align-items: start;
+    overflow-x: auto;
+    padding-bottom: 20px;
+}
+
+.application-column {
+    min-width: 0;
+}
+
+.application-column-heading {
+    width: fit-content;
+    margin: 0 auto 28px;
+    background: #f4f4f8;
+    color: #444963;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* APPLICATION CARDS */
+
+.application-card {
+    background: white;
+    border-radius: 13px;
+    padding: 12px;
+    margin-bottom: 20px;
+    color: #11152e;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.application-card-header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 12px;
+}
+
+.application-logo {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.application-card-title {
+    min-width: 0;
+}
+
+.application-card-title span {
+    display: block;
+    color: #9a55e8;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.application-card-title h3 {
+    font-size: 12px;
+    font-weight: 700;
+    color: #11152e;
+    margin: 3px 0 0;
+    overflow-wrap: anywhere;
+}
+
+/* DETAILS AND SKILLS */
+
+.application-card-details,
+.application-card-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.application-card .figma-meta,
+.application-card .figma-skill {
+    font-size: 10px;
+    padding: 5px 8px;
+    white-space: normal;
+}
+
+/* ACTIONS */
+
+.application-card-actions {
+    margin-top: 12px;
+}
+
+.application-card-actions form {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.application-card-actions .figma-view-btn {
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.application-secondary-btn {
+    width: 100%;
+    background: white;
+    border: 1px solid #dce3ee;
+    border-radius: 5px;
+    padding: 8px;
+    color: #526079;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.application-secondary-btn:hover {
+    background: #f4f4f8;
+}
+
+/* SMALL SCREENS */
+
+@media (max-width: 1100px) {
+    .application-board {
+        grid-template-columns: repeat(5, 210px);
+    }
+}
+
+@media (max-width: 600px) {
+    .application-board-header h1 {
+        font-size: 24px;
+    }
+
+    .application-board {
+        gap: 14px;
     }
 }

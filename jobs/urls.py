@@ -3,11 +3,13 @@ from . import views
 urlpatterns = [
     path('', views.index, name='jobs.index'),
     path('map/', views.job_map, name='jobs.map'),
+    path('candidate-map/', views.candidate_map, name='jobs.candidate_map'),
     path('recruiter/', views.recruiter_jobs, name='jobs.recruiter'),
     path('create/', views.create_job, name='jobs.create'),
     path('<int:id>/edit/', views.edit_job, name='jobs.edit'),
     path('<int:id>/delete/', views.delete_job, name='jobs.delete'),
     path('<int:id>/', views.show, name='jobs.show'),
+    path('my-applications/', views.my_applications, name='jobs.my_applications'),
 
     # Shopping cart
     path('cart/', views.cart, name='jobs.cart'),
@@ -16,6 +18,16 @@ urlpatterns = [
     path("candidates/search/", views.candidate_search, name="jobs.candidate_search"),
 
     # Application
+    path(
+        '<int:id>/pipeline/',
+        views.application_pipeline,
+        name='jobs.pipeline'
+    ),
+    path(
+        'applications/<int:application_id>/status/',
+        views.update_application_status,
+        name='jobs.update_status'
+    ),
     path(
         '<int:id>/applicants/',
         views.job_applicants,
