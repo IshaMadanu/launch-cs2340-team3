@@ -99,7 +99,7 @@
       {% else %}
         {# TODO: wire these up once messaging/email exists #}
         <button type="button" class="figma-view-btn profile-btn">Send message</button>
-        <button type="button" class="figma-view-btn profile-btn">Send email</button>
+        <a href="{% url 'emailer:send' profile.user.username %}" class="figma-view-btn profile-btn">Send email</a>
       {% endif %}
       <a href="javascript:history.back()" class="btn-cancel">Back</a>
     </div>

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="job-form-page">
+  <div class="job-form">
+
+    <a class="text-white-50 text-decoration-none small d-inline-block mb-3"
+       href="{% url 'jobs.candidate_search' %}">&larr; Back to candidates</a>
+
+    <h1 class="job-form-heading mb-1">Send out an <span>email</span>!</h1>
+    <p class="map-hint mb-4">Reach out to {{ candidate_name }}. Replies go straight to your company email.</p>
+
+    <div class="row">
+
+      {# ---------------- LEFT: compose ---------------- #}
+      <div class="col-lg-8">
+        {# .job-create gives the big compose box and the gradient/white action buttons #}
+        <form method="post" class="job-create">
+          {% csrf_token %}
+
+          <div class="form-field mb-3">
+            {% for error in form.subject.errors %}
+              <div class="field-error mb-2">{{ error }}</div>
+            {% endfor %}
+            {{ form.subject }}
+          </div>
+
+          <div class="form-field create-desc">
+            {% for error in form.body.errors %}
+              <div class="field-error mb-2">{{ error }}</div>
+            {% endfor %}
+            {{ form.body }}
+          </div>
+
+          <div class="job-form-actions mt-4">
+            <button type="submit" class="btn-post">Send email to {{ candidate_name }}</button>
+            <a href="{% url 'jobs.candidate_search' %}" class="btn-cancel">Cancel</a>
+          </div>
+        </form>
+      </div>
+
+      {# ---------------- RIGHT: candidate card (only what the candidate made visible) ---------------- #}
+      <div class="col-lg-4 mt-4 mt-lg-0">
+        <aside class="candidate-card h-auto text-dark">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            {% if card.picture_url %}
+              <img src="{{ card.picture_url }}" alt="" class="candidate-avatar object-fit-cover">
+            {% else %}
+              <div class="candidate-avatar d-flex align-items-center justify-content-center fw-bold text-dark">
+                {{ candidate_name|slice:":1"|upper }}
+              </div>
+            {% endif %}
+            <div>
+              <div class="candidate-name">{{ candidate_name }}</div>
+              {% if card.headline %}<div class="candidate-headline">{{ card.headline }}</div>{% endif %}
+            </div>
+          </div>
+
+          {% if card.school or card.location %}
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              {% if card.school %}<span class="candidate-tag">{{ card.school }}</span>{% endif %}
+              {% if card.location %}
+                <span class="candidate-tag"><i class="fa-solid fa-location-dot"></i> {{ card.location }}</span>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          {% if card.skills %}
+            <div class="d-flex flex-wrap gap-2">
+              {% for skill in card.skills %}<span class="candidate-tag">{{ skill }}</span>{% endfor %}
+            </div>
+          {% endif %}
+        </aside>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
