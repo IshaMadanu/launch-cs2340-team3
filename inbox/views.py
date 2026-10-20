@@ -12,28 +12,30 @@ from .cards import display_for
 
 User = get_user_model()
 
-def _conversations_for(user):
-    return Conversation.objects.filter(Q(person_one=user) | Q(person_two=user))
+def conversations_for(user):
+    # return all the conversations where the user is involved
+    convos = Conversation.objects.filter(Q(person_one=user) | Q(person_two=user))
+    return convos
 
 @login_required
 def inbox_list(request):
     conversations = (
-        _conversations_for(request.user)
+        conversations_for(request.user)
         .select_related("person_one", "person_two")
         .annotate(
             last_message_at=Max("messages__created_at"),
             unread_count=Count(
                 "messages",
+                # set the unread message count to be the number of messages that are unread and that were not sent by the user
                 filter=Q(messages__read_at__isnull=True) & ~Q(messages__sender=request.user),
             ),
         )
 
-        .filter(last_message_at__isnull=False)
         .order_by("-last_message_at")
     )
 
     for conversation in conversations:
-       conversation.other = conversation.other_participant(request.user)
+       conversation.other = conversation.message_reciever(request.user)
        conversation.other_name, _ = display_for(request.user, conversation.other)
         
     return render(request, "inbox/inbox_list.html", {"conversations": conversations})
@@ -41,7 +43,7 @@ def inbox_list(request):
 @login_required
 def conversation_detail(request, pk):
     conversation = get_object_or_404(
-        _conversations_for(request.user).select_related("person_one", "person_two"),
+        conversations_for(request.user).select_related("person_one", "person_two"),
         pk=pk,
     )
  
@@ -57,12 +59,12 @@ def conversation_detail(request, pk):
     else:
         form = MessageForm()
  
-    # Opening the thread marks the OTHER person's messages as read.
+    # Opening the thread marks the other person's messages as read
     conversation.messages.filter(read_at__isnull=True).exclude(
         sender=request.user
     ).update(read_at=timezone.now())
 
-    other = conversation.other_participant(request.user)
+    other = conversation.message_reciever(request.user)
     other_name, card = display_for(request.user, other)
  
     return render(
@@ -82,12 +84,11 @@ def conversation_detail(request, pk):
 def start_conversation(request, username):
     other = get_object_or_404(User, username=username)
 
+    # so users can't message themselves
     if other == request.user:
         raise PermissionDenied
 
-    person_one, person_two = sorted([request.user, other], key=lambda u: u.pk)
-
     conversation, _ = Conversation.objects.get_or_create(
-        person_one=person_one, person_two=person_two
+        person_one=request.user, person_two=other
     )
     return redirect("inbox:detail", pk=conversation.pk)
