@@ -13,15 +13,17 @@ class EmailForm(forms.Form):
 
     def clean_subject(self):
         subject = self.cleaned_data["subject"].strip()
-        # Newlines in a subject are how email header injection works; refuse them.
+        # subject has to be one line so we have to make sure it has no \n or \r characters
         if "\n" in subject or "\r" in subject:
             raise forms.ValidationError("Subject must be a single line.")
+        # subject has to be non-empty
         if not subject:
             raise forms.ValidationError("Subject can't be empty.")
         return subject
 
     def clean_body(self):
         body = self.cleaned_data["body"].strip()
+        # email also has to be non-empty
         if not body:
             raise forms.ValidationError("Email can't be empty.")
         return body
