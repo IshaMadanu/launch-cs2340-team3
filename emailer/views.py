@@ -73,7 +73,8 @@ def send_email(request, username):
                 )
                 try:
                     email.send()
-                except (smtplib.SMTPException, OSError):
+                except (smtplib.SMTPException, OSError) as exc:
+                    print("EMAIL ERROR:", repr(exc))   # temporary, remove once it works
                     messages.error(request, "The email couldn't be sent. Please try again.")
                 else:
                     cache.incr(key)
