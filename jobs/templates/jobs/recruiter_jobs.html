@@ -50,6 +50,10 @@
               <p class="small text-muted">No candidates match this job’s listed skills yet.</p>
             {% endfor %}
 
+            <a href="{% url 'jobs.pipeline' job.id %}" class="figma-view-btn mb-2">
+              <i class="fa-solid fa-table-columns"></i>
+              Application Pipeline
+            </a>
             <a href="{% url 'jobs.edit' job.id %}" class="btn btn-secondary">
               Edit
             </a>
