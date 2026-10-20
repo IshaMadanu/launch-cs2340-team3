@@ -380,19 +380,11 @@ def apply(request, id):
     job = get_object_or_404(Job, id=id)
 
     if request.method == 'POST':
-        job = Job.objects.get(id=id)
-        application = Application()
-        application.note = request.POST['note']
-        application.job = job
-        application.user = request.user
-        application.save()
-        messages.success(request, "Application sent!")
         Application.objects.create(
-            note=request.POST.get('note', ''),
+            note=request.POST['note'],
             job=job,
             user=request.user
         )
-
         messages.success(request, 'Application submitted successfully!')
         return redirect('jobs.my_applications')
 
