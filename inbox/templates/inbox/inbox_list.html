@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="job-form-page">
+  <div class="job-form">
+
+    <h1 class="job-form-heading mb-1">Your <span>signals</span></h1>
+    <p class="map-hint mb-4">Conversations with candidates and recruiters</p>
+
+    {% if conversations %}
+      {% for conversation in conversations %}
+        <div class="figma-job-card">
+
+          {# Left: avatar + name (other_name already respects the candidate's visibility settings) #}
+          <div class="figma-job-main">
+            <div class="figma-logo-box fs-3 fw-bold">{{ conversation.other_name|slice:":1"|upper }}</div>
+            <div class="figma-job-title">
+              <div class="figma-company">{{ conversation.last_message_at|timesince }} ago</div>
+              <h3>{{ conversation.other_name }}</h3>
+            </div>
+          </div>
+
+          {# Middle: unread status #}
+          <div class="figma-job-details">
+            <div class="figma-meta-row">
+              {% if conversation.unread_count %}
+                <span class="figma-meta">{{ conversation.unread_count }} unread</span>
+              {% else %}
+                <span class="figma-meta">All caught up</span>
+              {% endif %}
+            </div>
+          </div>
+
+          {# Right: open button #}
+          <div class="figma-cart-actions">
+            <a class="figma-view-btn" href="{% url 'inbox:detail' conversation.pk %}">Open</a>
+          </div>
+
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="figma-empty-cart">
+        <h3>No signals yet</h3>
+        <p>Messages will show up here.</p>
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

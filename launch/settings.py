@@ -44,8 +44,10 @@ INSTALLED_APPS = [
     'home',
     'accounts',
     'jobs',
+    'emailer',
+    'inbox',
 
-    'import_export',
+    # 'import_export',
 ]
 
 MIDDLEWARE = [
@@ -137,3 +139,20 @@ STATICFILES_DIRS = [
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
+
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+
+if EMAIL_HOST_USER:
+    # Real SMTP, used whenever the environment variables are set
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = "smtp.gmail.com"
+    EMAIL_PORT = 465
+    EMAIL_USE_SSL = True
+    EMAIL_USE_TLS = False
+    EMAIL_HOST_PASSWORD = os.environ["EMAIL_HOST_PASSWORD"]
+    # Gmail rewrites the From address to the account you log in with, so match it
+    DEFAULT_FROM_EMAIL = f"Launch <{EMAIL_HOST_USER}>"
+else:
+    # No credentials: print emails in the runserver terminal
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    DEFAULT_FROM_EMAIL = "Launch <noreply@example.com>"

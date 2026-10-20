@@ -73,6 +73,75 @@ def applicant_detail(request, id, application_id):
         'profile': application.user.profile,
     })    
 
+
+@recruiter_required
+def application_pipeline(request, id):
+    job = get_object_or_404(
+        Job, id=id, recruiter=request.user
+    )
+
+    applications = list(
+        Application.objects
+        .filter(job=job)
+        .select_related('user', 'job')
+        .order_by('-date')
+    )
+
+    for application in applications:
+        application.skills_list = [
+            skill.strip()
+            for skill in application.job.skills.split(',')
+            if skill.strip()
+        ]
+
+    return render(request, 'jobs/application_board.html', {
+        'columns': build_application_board(applications),
+        'page_title': 'Application Pipeline',
+        'page_description': f'Manage applicants for {job.title}',
+        'can_manage': True,
+    })
+
+
+@recruiter_required
+def update_application_status(request, application_id):
+    if request.method != 'POST':
+        return redirect('jobs.recruiter')
+
+    application = get_object_or_404(
+        Application,
+        id=application_id,
+        job__recruiter=request.user
+    )
+
+    stages = [
+        'applied',
+        'review',
+        'interview',
+        'offer',
+        'closed',
+    ]
+
+    action = request.POST.get('action')
+
+    if action == 'closed':
+        application.status = 'closed'
+
+    elif action == 'next':
+        current_index = stages.index(application.status)
+
+        if current_index < len(stages) - 1:
+            application.status = stages[current_index + 1]
+
+    else:
+        messages.error(request, 'Invalid status action.')
+        return redirect('jobs.pipeline', id=application.job.id)
+
+    application.save(update_fields=['status'])
+
+    messages.success(request, 'Application status updated.')
+
+    return redirect('jobs.pipeline', id=application.job.id)
+
 @recruiter_required
 def create_job(request):
     if request.method == 'POST':
@@ -271,14 +340,61 @@ def remove_from_cart(request, id):
 
 @login_required
 def apply(request, id):
+    job = get_object_or_404(Job, id=id)
+
     if request.method == 'POST':
-        job = Job.objects.get(id=id)
-        application = Application()
-        application.note = request.POST['note']
-        application.job = job
-        application.user = request.user
-        application.save()
+        Application.objects.create(
+            note=request.POST.get('note', ''),
+            job=job,
+            user=request.user
+        )
+
+        messages.success(request, 'Application submitted successfully!')
+        return redirect('jobs.my_applications')
+
     return redirect('jobs.show', id=id)
+
+
+def build_application_board(applications):
+    columns = []
+
+    for value, label in Application.STATUS_CHOICES:
+        columns.append({
+            'status': value,
+            'label': label,
+            'applications': [
+                app for app in applications
+                if app.status == value
+            ]
+        })
+
+    return columns
+
+@login_required
+def my_applications(request):
+    applications = list(
+        Application.objects
+        .filter(user=request.user)
+        .select_related('job', 'job__recruiter')
+        .order_by('-date')
+    )
+
+    for application in applications:
+        application.skills_list = [
+            skill.strip()
+            for skill in application.job.skills.split(',')
+            if skill.strip()
+        ]
+
+    columns = build_application_board(applications)
+
+    return render(request, 'jobs/application_board.html', {
+        'columns': columns,
+        'page_title': 'Tracking your trajectory',
+        'page_description': 'Track what stage your applications are in for different jobs!',
+        'can_manage': False,
+    })
+
 
 
 def job_map(request):

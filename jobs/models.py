@@ -61,11 +61,34 @@ class CartItem(models.Model):
         return self.user.username + ' - ' + self.job.title
 
 class Application(models.Model):
+
+    STATUS_CHOICES = [
+        ('applied', 'Applied'),
+        ('review', 'Review'),
+        ('interview', 'Interview'),
+        ('offer', 'Offer'),
+        ('closed', 'Closed'),
+    ]
+
     id = models.AutoField(primary_key=True)
     note = models.TextField(max_length=500)
     date = models.DateTimeField(auto_now_add=True)
-    job = models.ForeignKey(Job, on_delete=models.CASCADE)
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    job = models.ForeignKey(
+        Job,
+        on_delete=models.CASCADE
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default='applied'
+    )
 
     def __str__(self):
         return str(self.id) + ' - ' + self.job.title
