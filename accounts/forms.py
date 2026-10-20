@@ -3,7 +3,7 @@ from django.forms.utils import ErrorList
 from django.utils.safestring import mark_safe
 from django import forms
 from django.forms import inlineformset_factory
-from .models import Education, Link, Profile, Skill, WorkExperience
+from .models import Education, Link, Profile, Project, Skill, WorkExperience
 
 from django.contrib.auth.models import User
 
@@ -99,7 +99,14 @@ class LinkForm(forms.ModelForm):
         model = Link
         fields = ["url", "visible"]
  
- 
+class ProjectForm(forms.ModelForm):
+    class Meta:
+        model = Project
+        fields = ["name", "description", "visible"]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3}),
+        } 
+
 WorkExperienceFormSet = inlineformset_factory(
     Profile,
     WorkExperience,
@@ -128,6 +135,14 @@ LinkFormSet = inlineformset_factory(
     Profile,
     Link,
     form=LinkForm,
+    extra=1,
+    can_delete=False
+)
+
+ProjectFormSet = inlineformset_factory(
+    Profile,
+    Project,
+    form=ProjectForm,
     extra=1,
     can_delete=False
 )

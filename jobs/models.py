@@ -135,3 +135,29 @@ class Report(models.Model):
 
     def __str__(self):
         return self.reason
+
+class SavedSearch(models.Model):
+    recruiter = models.ForeignKey(User, on_delete=models.CASCADE, related_name="saved_searches")
+    query = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("recruiter", "query")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.recruiter.username}: {self.query}"
+
+class Notification(models.Model):
+    recruiter = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    saved_search = models.ForeignKey(SavedSearch, on_delete=models.CASCADE, related_name="notifications")
+    profile = models.ForeignKey("accounts.Profile", on_delete=models.CASCADE, related_name="match_notifications")
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("saved_search", "profile")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.recruiter.username} <- {self.profile} ({self.saved_search.query})"

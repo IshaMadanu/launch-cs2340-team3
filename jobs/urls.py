@@ -39,5 +39,10 @@ urlpatterns = [
         name='jobs.applicant_detail'
     ),
     path('<int:id>/apply/', views.apply, name='jobs.apply'),
+
+    path('dashboard/', views.recruiter_dashboard, name='jobs.dashboard'),
+    path('notifications/', views.notifications, name='jobs.notifications'),
+    path('searches/save/', views.save_search, name='jobs.save_search'),
+    path('searches/<int:id>/delete/', views.delete_search, name='jobs.delete_search'),
 ]
 

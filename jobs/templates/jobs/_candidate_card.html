@@ -1,0 +1,30 @@
+<div style="border:1px solid #eee; border-radius:14px; padding:20px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+  <div style="font-weight:700; font-size:18px;">{{ profile.name|default:profile.user.username }}</div>
+  {% if profile.headline and profile.headline_visible %}
+    <div style="color:#6D28D9; font-size:13px; font-weight:600; margin-bottom:10px;">{{ profile.headline }}</div>
+  {% endif %}
+
+  <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+    {% with edu=profile.educations.first %}
+      {% if edu %}<span style="background:#f3f3f3; padding:4px 10px; border-radius:6px; font-size:13px;">{{ edu.institution }}</span>{% endif %}
+    {% endwith %}
+    {% if profile.location and profile.location_visible %}
+      <span style="background:#f3f3f3; padding:4px 10px; border-radius:6px; font-size:13px;"><i class="fa-solid fa-location-dot"></i> {{ profile.location }}</span>
+    {% endif %}
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px;">
+    {% for skill in profile.visible_skills %}
+      <span style="background:#f3f3f3; font-size:12px; padding:4px 10px; border-radius:6px;">{{ skill.name }}</span>
+    {% endfor %}
+  </div>
+
+  <div style="display:flex; gap:10px;">
+    <a href="{% url 'detail_public' profile.user.username %}"
+       style="flex:1; text-align:center; background:#5B21B6; color:#fff; padding:10px; border-radius:8px; font-weight:600; text-decoration:none;">View Profile</a>
+    {% if profile.user.email %}
+      <a href="mailto:{{ profile.user.email }}"
+         style="flex:1; text-align:center; border:1px solid #ddd; color:#333; padding:10px; border-radius:8px; text-decoration:none;">Email</a>
+    {% endif %}
+  </div>
+</div>

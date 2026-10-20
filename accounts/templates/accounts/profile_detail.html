@@ -55,6 +55,16 @@
           {% endfor %}
         {% endif %}
 
+        {% if projects %}
+          <h2 class="profile-section-title">Projects</h2>
+          {% for project in projects %}
+            <div class="profile-box">
+              {{ project.name }}
+              {% if project.description %}<small>{{ project.description|linebreaksbr }}</small>{% endif %}
+            </div>
+          {% endfor %}
+        {% endif %}
+
       </div>
 
       {# ---------------- RIGHT COLUMN ---------------- #}

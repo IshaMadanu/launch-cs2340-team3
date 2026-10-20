@@ -1,6 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from .models import Job, CartItem, Application
+from .models import Job, CartItem, Application, SavedSearch, Notification
+from .search import search_profiles, check_new_matches
+from urllib.parse import urlencode
 from accounts.models import Profile
 from .forms import JobForm
 from django.urls import reverse
@@ -431,6 +433,7 @@ def my_applications(request):
         'can_manage': False,
     })
 
+
 @recruiter_required
 def candidate_search(request):
     """
@@ -555,6 +558,87 @@ def job_map(request):
         'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
     })
 
+CARD_PREFETCH = ("skills", "educations")
+
+@recruiter_required
+def candidate_search(request):
+    query = request.GET.get("q", "").strip()
+    results = search_profiles(query).prefetch_related(*CARD_PREFETCH)
+    return render(request, "jobs/candidate_search.html", {"query": query, "results": results})
+
+
+@recruiter_required
+def recruiter_dashboard(request):
+    query = request.GET.get("q", "").strip()
+    results = None
+    recommended = []
+
+    if query:
+        results = list(search_profiles(query).prefetch_related(*CARD_PREFETCH))
+    else:
+        ids = list(
+            Notification.objects.filter(recruiter=request.user, is_read=False)
+            .values_list("profile_id", flat=True)
+        )
+        recommended = list(Profile.objects.filter(id__in=ids).prefetch_related(*CARD_PREFETCH)[:6])
+        if not recommended:
+            recommended = list(search_profiles("").prefetch_related(*CARD_PREFETCH)[:6])
+
+    saved_searches = request.user.saved_searches.all()
+    already_saved = bool(query) and saved_searches.filter(query__iexact=query).exists()
+
+    return render(request, "jobs/dashboard.html", {
+        "query": query,
+        "results": results,
+        "recommended": recommended,
+        "saved_searches": saved_searches,
+        "already_saved": already_saved,
+    })
+
+
+@recruiter_required
+def save_search(request):
+    if request.method != "POST":
+        return redirect("jobs.dashboard")
+
+    query = request.POST.get("q", "").strip()
+    if not query:
+        messages.error(request, "Type a search first, then save it.")
+        return redirect("jobs.dashboard")
+
+    _, created = SavedSearch.objects.get_or_create(recruiter=request.user, query=query)
+    check_new_matches(request.user)
+
+    if created:
+        messages.success(request, f'Saved "{query}". You\'ll be notified when new candidates match.')
+    else:
+        messages.info(request, f'"{query}" is already saved.')
+
+    return redirect(f"{reverse('jobs.dashboard')}?{urlencode({'q': query})}")
+
+
+@recruiter_required
+def delete_search(request, id):
+    saved = get_object_or_404(SavedSearch, id=id, recruiter=request.user)
+    if request.method == "POST":
+        saved.delete()
+    return redirect("jobs.notifications")
+
+
+@recruiter_required
+def notifications(request):
+    check_new_matches(request.user)
+    items = list(
+        Notification.objects.filter(recruiter=request.user)
+        .select_related("profile", "profile__user", "saved_search")
+        .prefetch_related("profile__skills", "profile__educations")[:50]
+    )
+    # items is already evaluated, so "New" tags still show on this load
+    Notification.objects.filter(recruiter=request.user, is_read=False).update(is_read=True)
+
+    return render(request, "jobs/notifications.html", {
+        "notifications": items,
+        "saved_searches": request.user.saved_searches.all(),
 @recruiter_required
 def candidate_map(request):
     applications = (
