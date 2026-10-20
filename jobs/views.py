@@ -639,6 +639,9 @@ def notifications(request):
     return render(request, "jobs/notifications.html", {
         "notifications": items,
         "saved_searches": request.user.saved_searches.all(),
+    })
+
+
 @recruiter_required
 def candidate_map(request):
     applications = (
