@@ -555,3 +555,43 @@ def job_map(request):
         'jobs_data': jobs_data,
         'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
     })
+
+@recruiter_required
+def candidate_map(request):
+    applications = (
+        Application.objects
+        .filter(job__recruiter=request.user)
+        .select_related('user', 'user__profile')
+        .order_by('user_id')
+    )
+
+    candidates = {}
+    for application in applications:
+        user = application.user
+
+        if user.id in candidates:
+            continue
+
+        profile = getattr(user, 'profile', None)
+        if not profile:
+            continue
+
+        if not profile.location_visible or not profile.location.strip():
+            continue
+
+        full_name = (
+            f"{profile.first_name} {profile.last_name}".strip()
+            if profile.name_visible
+            else "Applicant"
+        )
+
+        candidates[user.id] = {
+            'id': user.id,
+            'name': full_name or 'Applicant',
+            'location': profile.location.strip(),
+        }
+
+    return render(request, 'jobs/candidate_map.html', {
+        'candidates_data': list(candidates.values()),
+        'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
+    })

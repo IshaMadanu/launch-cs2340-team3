@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="map-page candidate-map-page">
+
+  <div class="job-search">
+    <div class="container">
+      <h1><span>Map</span> Your Mission!</h1>
+      <p>View where most applicants are located</p>
+    </div>
+  </div>
+
+  <div class="candidate-map-content">
+    <div class="candidate-map-summary">
+      <span id="applicant-count">Loading applicant locations...</span>
+      <p>Each marker represents an applicant. Nearby markers cluster together.</p>
+    </div>
+
+    <div id="candidate-map" role="region" aria-label="Map showing applicant locations"></div>
+    <p id="map-message" role="status"></p>
+  </div>
+</div>
+
+{{ candidates_data|json_script:"candidates-data" }}
+
+<style>
+  .candidate-map-page {
+    min-height: 80vh;
+    padding-bottom: 50px;
+    color: #fff;
+  }
+
+  /* Reuse the candidate map's existing .job-search heading styles. */
+  .candidate-map-page .job-search {
+    background: none;
+    padding-bottom: 0;
+  }
+
+  .candidate-map-page .job-search > .container {
+    padding-left: 90px;
+    padding-right: 90px;
+  }
+
+  .candidate-map-page .job-search p {
+    color: #d5d4e2;
+  }
+
+  .candidate-map-content {
+    padding: 20px 90px 0;
+  }
+
+  .candidate-map-summary {
+    margin-bottom: 18px;
+    color: #e7e5f5;
+  }
+
+  .candidate-map-summary span {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .candidate-map-summary p {
+    margin-top: 6px;
+    font-size: .9rem;
+  }
+
+  #candidate-map {
+    width: 100%;
+    height: 550px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #e9e8f0;
+  }
+
+  #map-message {
+    margin-top: 14px;
+    color: #e7e5f5;
+  }
+
+  @media (max-width: 768px) {
+    .candidate-map-page .job-search > .container,
+    .candidate-map-content {
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    #candidate-map {
+      height: 450px;
+    }
+  }
+</style>
+
+<script>
+  const candidates = JSON.parse(
+    document.getElementById('candidates-data').textContent
+  );
+
+  const countElement = document.getElementById('applicant-count');
+  const messageElement = document.getElementById('map-message');
+
+  async function initCandidateMap() {
+    const map = new google.maps.Map(
+      document.getElementById('candidate-map'),
+      {
+        center: { lat: 33.7756, lng: -84.3963 },
+        zoom: 4,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true
+      }
+    );
+
+    if (!candidates.length) {
+      countElement.textContent = '0 applicants to display';
+      messageElement.textContent =
+        'No applicants with visible profile locations are available to map yet.';
+      return;
+    }
+
+    const geocoder = new google.maps.Geocoder();
+    const bounds = new google.maps.LatLngBounds();
+    const markers = [];
+    let completed = 0;
+    let failed = 0;
+
+    countElement.textContent =
+      `${candidates.length} applicant${candidates.length === 1 ? '' : 's'} found`;
+
+    for (const candidate of candidates) {
+      try {
+        const response = await geocoder.geocode({
+          address: candidate.location
+        });
+
+        if (response.results && response.results.length > 0) {
+          const position = response.results[0].geometry.location;
+
+          const marker = new google.maps.Marker({
+            map,
+            position,
+            title: candidate.name
+          });
+
+          const content = document.createElement('div');
+          const name = document.createElement('strong');
+          name.textContent = candidate.name;
+
+          const location = document.createElement('p');
+          location.textContent = candidate.location;
+          location.style.margin = '5px 0 0';
+
+          content.append(name, location);
+
+          const infoWindow = new google.maps.InfoWindow({
+            content
+          });
+
+          marker.addListener('click', () => {
+            infoWindow.open({ map, anchor: marker });
+          });
+
+          markers.push(marker);
+          bounds.extend(position);
+        } else {
+          failed++;
+        }
+      } catch (error) {
+        failed++;
+      }
+
+      completed++;
+      countElement.textContent =
+        `Mapping applicants: ${completed} of ${candidates.length}`;
+    }
+
+    if (markers.length) {
+      const script = document.createElement('script');
+      script.src =
+        'https://unpkg.com/@googlemaps/markerclusterer/dist/index.min.js';
+
+      script.onload = () => {
+        if (window.markerClusterer) {
+          new markerClusterer.MarkerClusterer({ map, markers });
+        }
+
+        map.fitBounds(bounds);
+
+        if (markers.length === 1) {
+          map.setZoom(10);
+        }
+      };
+
+      script.onerror = () => {
+        map.fitBounds(bounds);
+        messageElement.textContent =
+          'Clustering could not load, so individual markers are shown.';
+      };
+
+      document.head.appendChild(script);
+    } else {
+      messageElement.textContent =
+        'We could not map these locations. Check that applicant profiles contain recognizable city or region names.';
+    }
+
+    countElement.textContent =
+      `${markers.length} of ${candidates.length} applicant locations mapped`;
+
+    if (failed > 0) {
+      messageElement.textContent =
+        `${failed} location${failed === 1 ? '' : 's'} could not be mapped.`;
+    }
+  }
+</script>
+
+<script async
+  src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initCandidateMap">
+</script>
+{% endblock %}
