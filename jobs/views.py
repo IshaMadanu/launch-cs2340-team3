@@ -34,7 +34,46 @@ def recruiter_required(view_func):
 
 @recruiter_required
 def recruiter_jobs(request):
-    jobs = request.user.jobs.all()
+    jobs = list(request.user.jobs.all())
+    
+    candidates = (
+        Profile.objects
+        .filter(user__account__role='candidate')
+        .select_related('user')
+        .prefetch_related('skills')
+    )
+
+    for job in jobs:
+        job_skills = {
+            normalize_skill(skill)
+            for skill in job.skills.split(',')
+            if skill.strip()
+        }
+
+        matched_candidates = []
+
+        for profile in candidates:
+            candidate_skills = {
+                normalize_skill(skill.name)
+                for skill in profile.skills.all()
+                if skill.skills_visible and skill.name.strip()
+            }
+
+            matched_skills = sorted(job_skills & candidate_skills)
+
+            if matched_skills:
+                profile.matched_skills = matched_skills
+                profile.match_count = len(matched_skills)
+                matched_candidates.append(profile)
+
+        matched_candidates.sort(
+            key=lambda profile: (
+                -profile.match_count,
+                profile.user.username.casefold(),
+            )
+        )
+        job.recommended_candidates = matched_candidates[:5]
+
 
     return render(
         request, 
@@ -344,11 +383,10 @@ def apply(request, id):
 
     if request.method == 'POST':
         Application.objects.create(
-            note=request.POST.get('note', ''),
+            note=request.POST['note'],
             job=job,
             user=request.user
         )
-
         messages.success(request, 'Application submitted successfully!')
         return redirect('jobs.my_applications')
 
@@ -396,6 +434,103 @@ def my_applications(request):
     })
 
 
+@recruiter_required
+def candidate_search(request):
+    """
+    Lets a recruiter search candidate profiles by skill, headline,
+    bio, work experience, or education.
+    """
+    query = request.GET.get("q", "").strip()
+    jobs = list(Job.objects.filter(recruiter=request.user))
+
+    candidate_profiles = (
+        Profile.objects
+        .filter(user__account__role="candidate")
+        .select_related("user")
+        .prefetch_related("skills")
+    )
+    recommended_candidates = []
+
+    for profile in candidate_profiles:
+        candidate_skills = {
+            normalize_skill(skill.name)
+            for skill in profile.skills.all()
+            if skill.skills_visible and skill.name.strip()
+        }
+
+        best_match = None
+
+        for job in jobs:
+            job_skills = {
+                normalize_skill(skill)
+                for skill in job.skills.split(",")
+                if skill.strip()
+            }
+            matched_skills = sorted(candidate_skills & job_skills)
+
+            if not matched_skills:
+                continue
+
+            if (
+                best_match is None
+                or len(matched_skills) > len(best_match["matched_skills"])
+                or (
+                    len(matched_skills) == len(best_match["matched_skills"])
+                    and job.title.casefold() < best_match["job"].title.casefold()
+                )
+            ):
+                best_match = {
+                    "job": job,
+                    "matched_skills": matched_skills,
+                }
+        if best_match:
+            profile.recommended_job = best_match["job"]
+            profile.matched_skills = best_match["matched_skills"]
+            profile.match_count = len(best_match["matched_skills"])
+            recommended_candidates.append(profile)
+
+            recommended_candidates.sort(
+        key=lambda profile: (
+            -profile.match_count,
+            profile.user.username.casefold(),
+        )
+    )
+
+    results = Profile.objects.filter(
+        user__account__role="candidate"
+    )
+
+    # results = Profile.objects.all()
+
+    if query:
+        results = results.filter(
+            Q(skills__name__icontains=query)
+            | Q(headline__icontains=query)
+            | Q(bio__icontains=query)
+            | Q(work_experiences__company__icontains=query)
+            | Q(work_experiences__description__icontains=query)
+            | Q(educations__institution__icontains=query)
+        )
+
+    results = (
+        results
+        .distinct()
+        .prefetch_related(
+            "skills",
+            "educations",
+            "work_experiences",
+        )
+    )
+
+    return render(
+        request,
+        "jobs/candidate_search.html",
+        {
+            "query": query,
+            "results": results,
+             "recommended_candidates": recommended_candidates[:5],
+        },
+    )
 
 def job_map(request):
     jobs = (
@@ -504,4 +639,42 @@ def notifications(request):
     return render(request, "jobs/notifications.html", {
         "notifications": items,
         "saved_searches": request.user.saved_searches.all(),
+@recruiter_required
+def candidate_map(request):
+    applications = (
+        Application.objects
+        .filter(job__recruiter=request.user)
+        .select_related('user', 'user__profile')
+        .order_by('user_id')
+    )
+
+    candidates = {}
+    for application in applications:
+        user = application.user
+
+        if user.id in candidates:
+            continue
+
+        profile = getattr(user, 'profile', None)
+        if not profile:
+            continue
+
+        if not profile.location_visible or not profile.location.strip():
+            continue
+
+        full_name = (
+            f"{profile.first_name} {profile.last_name}".strip()
+            if profile.name_visible
+            else "Applicant"
+        )
+
+        candidates[user.id] = {
+            'id': user.id,
+            'name': full_name or 'Applicant',
+            'location': profile.location.strip(),
+        }
+
+    return render(request, 'jobs/candidate_map.html', {
+        'candidates_data': list(candidates.values()),
+        'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
     })
