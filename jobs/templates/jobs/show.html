@@ -1,3 +1,4 @@
+
 {% extends 'base.html' %}
 {% block content %}
 {% load static %}
@@ -27,8 +28,8 @@
                     </p>
                     <div class="text-center">
                       <button type="submit" class="btn bg-dark text-white">Submit</button>
+                    </div>
                   </form>
-                  </div>
                 </div>
               </div>
             </div>
@@ -47,7 +48,11 @@
         {% endif %}
       </div>
       <div class="col-md-6 mx-auto mb-3 text-center">
-        <img src="{{ template_data.job.image.url }}" class="rounded img-card-400" />
+        {% if template_data.job.image %}
+          <img src="{{ template_data.job.image.url }}"
+               class="rounded img-card-400"
+               onerror="this.style.display='none'" />
+        {% endif %}
       </div>
     </div>
   </div>

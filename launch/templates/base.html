@@ -15,7 +15,7 @@
     </script>
     <link rel="stylesheet" 
         type="text/css"
-        href="{% static 'css/style.css' %}">
+        href="{% static 'css/style.css' %}?v=2">
     <meta name="viewport" 
         content="width=device-width, initial-scale=1" />
   </head>
@@ -31,6 +31,9 @@
         {% if user.is_authenticated %}
             <a class="nav-link" href="{% url 'detail' %}">
               Profile
+            </a>
+            <a class="nav-link" href="{% url 'inbox:inbox_list' %}">
+              Inbox
             </a>
             <a class="nav-link" href="{% url 'jobs.index' %}">
                 Job Board
@@ -53,6 +56,9 @@
           {% if user.is_authenticated and request.user.account.role == 'candidate' %}
             <a class="nav-link" href="{% url 'jobs.cart' %}">
               My Cart
+            </a>
+            <a class="nav-link" href="{% url 'jobs.my_applications' %}">
+              My Applications
             </a>
           {% endif %}
           {% if user.is_authenticated %}

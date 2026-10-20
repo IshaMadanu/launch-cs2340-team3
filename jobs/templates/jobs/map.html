@@ -19,8 +19,12 @@
           <input
             id="location"
             type="text"
-            value="266 Ferst Dr NW, Atlanta, GA 30332">
+            value="266 Ferst Dr NW, Atlanta, GA 30332"
+            placeholder="Enter a full street address">
           <button type="button" class="map-go-btn" onclick="findLocation()">Go</button>
+          <button type="button" class="map-go-btn" onclick="useCurrentLocation()">
+            Use My Current Location
+          </button>
         </div>
 
         <div>
@@ -50,154 +54,303 @@
 
     {{ jobs_data|json_script:"jobs-data" }}
 
-<script>
-  const MILES_TO_METERS = 1609.34;
-  const defaultLocation = { lat: 33.7756, lng: -84.3963 };
+    <script>
+      const MILES_TO_METERS = 1609.34;
+      const defaultLocation = { lat: 33.7756, lng: -84.3963 };
 
-  let map, userMarker, radiusCircle, infoWindow;
-  let jobMarkers = [];
-  let userPosition = defaultLocation;
+      let map, userMarker, radiusCircle, infoWindow;
+      let jobMarkers = [];
+      let userPosition = defaultLocation;
 
-  function distanceMiles(a, b) {
-    const R = 3958.8;
-    const toRad = (d) => (d * Math.PI) / 180;
-    const dLat = toRad(b.lat - a.lat);
-    const dLng = toRad(b.lng - a.lng);
-    const h =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(h));
-  }
+      function distanceMiles(a, b) {
+        const R = 3958.8;
+        const toRad = (d) => (d * Math.PI) / 180;
+        const dLat = toRad(b.lat - a.lat);
+        const dLng = toRad(b.lng - a.lng);
+        const h =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) *
+          Math.sin(dLng / 2) ** 2;
 
-  function buildPopup(job) {
-    const box = document.createElement("div");
-    box.className = "map-popup";
+        return 2 * R * Math.asin(Math.sqrt(h));
+      }
 
-    const title = document.createElement("strong");
-    title.textContent = job.title;
-    box.appendChild(title);
+      async function geocodeAddress(address) {
+        const apiKey = "{{ google_maps_api_key|escapejs }}";
+        const url =
+          "https://geocode.googleapis.com/v4/geocode/address/" +
+          encodeURIComponent(address) +
+          "?key=" + encodeURIComponent(apiKey);
 
-    const lines = [job.location, job.work_type];
-    if (job.salary) lines.push("$" + Number(job.salary).toLocaleString());
-    lines.filter(Boolean).forEach((text) => {
-      const p = document.createElement("div");
-      p.textContent = text;
-      box.appendChild(p);
-    });
+        const response = await fetch(url);
 
-    const link = document.createElement("a");
-    link.href = job.url;
-    link.textContent = "View job";
-    box.appendChild(link);
+        if (!response.ok) {
+          const details = await response.text();
+          console.error(
+            "Google Geocoding error:",
+            response.status,
+            details
+          );
+          throw new Error("Address lookup failed: " + response.status);
+        }
 
-    return box;
-  }
+        const data = await response.json();
+        const result = data.results?.[0];
 
-  function initMap() {
-    map = new google.maps.Map(document.getElementById("map"), {
-      center: defaultLocation,
-      zoom: 9,
-    });
+        if (!result?.location) {
+          return null;
+        }
 
-    userMarker = new google.maps.Marker({
-      position: defaultLocation,
-      map: map,
-      title: "Your location",
-      icon: "http://maps.google.com/mapfiles/ms/icons/blue-dot.png",
-    });
+        const lat = Number(result.location.latitude);
+        const lng = Number(result.location.longitude);
 
-    radiusCircle = new google.maps.Circle({
-      map: map,
-      center: defaultLocation,
-      radius: 50 * MILES_TO_METERS,
-      fillOpacity: 0.15,
-      strokeOpacity: 0.5,
-    });
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          return null;
+        }
 
-    infoWindow = new google.maps.InfoWindow();
+        return { lat, lng };
+      }
 
-    const jobs = JSON.parse(document.getElementById("jobs-data").textContent);
+      function moveToLocation(pos) {
+        userPosition = pos;
 
-    jobs.forEach((job) => {
-      const marker = new google.maps.Marker({
-        position: { lat: job.lat, lng: job.lng },
-        map: map,
-        title: job.title,
-      });
-
-      marker.addListener("click", () => {
-        infoWindow.setContent(buildPopup(job));
-        infoWindow.open(map, marker);
-      });
-
-      jobMarkers.push({ job, marker });
-    });
-
-    refreshJobs();
-  }
-
-  function refreshJobs() {
-    const miles = Number(document.getElementById("radius").value);
-    const list = document.getElementById("jobList");
-    list.innerHTML = "";
-    let count = 0;
-
-    jobMarkers
-      .map((item) => ({
-        ...item,
-        dist: distanceMiles(userPosition, { lat: item.job.lat, lng: item.job.lng }),
-      }))
-      .sort((a, b) => a.dist - b.dist)
-      .forEach(({ job, marker, dist }) => {
-        const inRange = dist <= miles;
-        marker.setVisible(inRange);
-        if (!inRange) return;
-        count++;
-
-        const li = document.createElement("li");
-
-        const a = document.createElement("a");
-        a.href = job.url;
-        a.textContent = job.title;
-        li.appendChild(a);
-
-        const small = document.createElement("small");
-        small.textContent = dist.toFixed(1) + " mi away";
-        li.appendChild(small);
-
-        li.addEventListener("mouseenter", () => marker.setAnimation(google.maps.Animation.BOUNCE));
-        li.addEventListener("mouseleave", () => marker.setAnimation(null));
-
-        list.appendChild(li);
-      });
-
-    document.getElementById("jobCount").textContent = count;
-  }
-
-  function updateRadius() {
-    const miles = document.getElementById("radius").value;
-    document.getElementById("radiusValue").textContent = miles;
-    radiusCircle.setRadius(miles * MILES_TO_METERS);
-    refreshJobs();
-  }
-
-  function findLocation() {
-    const address = document.getElementById("location").value;
-    new google.maps.Geocoder().geocode({ address: address }, function (results, status) {
-      if (status === "OK") {
-        const loc = results[0].geometry.location;
-        userPosition = { lat: loc.lat(), lng: loc.lng() };
+        const loc = new google.maps.LatLng(pos.lat, pos.lng);
         map.setCenter(loc);
+        map.setZoom(12);
         userMarker.setPosition(loc);
         radiusCircle.setCenter(loc);
+
         refreshJobs();
-      } else {
-        alert("Location not found.");
       }
-    });
-  }
-</script>
-<script async
-  src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initMap">
-</script>
+
+      function buildPopup(job) {
+        const box = document.createElement("div");
+        box.className = "map-popup";
+
+        const title = document.createElement("strong");
+        title.textContent = job.title;
+        box.appendChild(title);
+
+        const lines = [job.location, job.work_type];
+
+        if (job.salary) {
+          lines.push("$" + Number(job.salary).toLocaleString());
+        }
+
+        lines.filter(Boolean).forEach((text) => {
+          const p = document.createElement("div");
+          p.textContent = text;
+          box.appendChild(p);
+        });
+
+        const link = document.createElement("a");
+        link.href = job.url;
+        link.textContent = "View job";
+        box.appendChild(link);
+
+        return box;
+      }
+
+      function initMap() {
+        map = new google.maps.Map(document.getElementById("map"), {
+          center: defaultLocation,
+          zoom: 9,
+        });
+
+        userMarker = new google.maps.Marker({
+          position: defaultLocation,
+          map: map,
+          title: "Selected location",
+          icon: "https://maps.google.com/mapfiles/ms/icons/blue-dot.png",
+        });
+
+        radiusCircle = new google.maps.Circle({
+          map: map,
+          center: defaultLocation,
+          radius: 50 * MILES_TO_METERS,
+          fillOpacity: 0.15,
+          strokeOpacity: 0.5,
+        });
+
+        infoWindow = new google.maps.InfoWindow();
+
+        const jobs = JSON.parse(
+          document.getElementById("jobs-data").textContent
+        );
+
+        jobs.forEach((job) => {
+          const marker = new google.maps.Marker({
+            position: {
+              lat: Number(job.lat),
+              lng: Number(job.lng),
+            },
+            map: map,
+            title: job.title,
+          });
+
+          marker.addListener("click", () => {
+            infoWindow.setContent(buildPopup(job));
+            infoWindow.open(map, marker);
+          });
+
+          jobMarkers.push({ job, marker });
+        });
+
+        document.getElementById("location").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            findLocation();
+          }
+        });
+
+        refreshJobs();
+      }
+
+      function refreshJobs() {
+        const miles = Number(document.getElementById("radius").value);
+        const list = document.getElementById("jobList");
+
+        list.innerHTML = "";
+        let count = 0;
+
+        jobMarkers
+          .map((item) => ({
+            ...item,
+            dist: distanceMiles(userPosition, {
+              lat: Number(item.job.lat),
+              lng: Number(item.job.lng),
+            }),
+          }))
+          .sort((a, b) => a.dist - b.dist)
+          .forEach(({ job, marker, dist }) => {
+            const inRange = dist <= miles;
+            marker.setVisible(inRange);
+
+            if (!inRange) return;
+
+            count++;
+
+            const li = document.createElement("li");
+            const a = document.createElement("a");
+
+            a.href = job.url;
+            a.textContent = job.title;
+            li.appendChild(a);
+
+            const small = document.createElement("small");
+            small.textContent =
+              dist.toFixed(1) + " mi away · " + job.location;
+            li.appendChild(small);
+
+            li.addEventListener("click", (e) => {
+              if (e.target.tagName === "A") return;
+
+              map.panTo(marker.getPosition());
+              map.setZoom(13);
+              infoWindow.setContent(buildPopup(job));
+              infoWindow.open(map, marker);
+            });
+
+            li.addEventListener("mouseenter", () => {
+              marker.setAnimation(google.maps.Animation.BOUNCE);
+            });
+
+            li.addEventListener("mouseleave", () => {
+              marker.setAnimation(null);
+            });
+
+            list.appendChild(li);
+          });
+
+        if (count === 0) {
+          const li = document.createElement("li");
+          li.textContent =
+            "No jobs within your radius. Try increasing it.";
+          list.appendChild(li);
+        }
+
+        document.getElementById("jobCount").textContent = count;
+      }
+
+      function updateRadius() {
+        const miles = Number(document.getElementById("radius").value);
+
+        document.getElementById("radiusValue").textContent = miles;
+        radiusCircle.setRadius(miles * MILES_TO_METERS);
+
+        refreshJobs();
+      }
+
+      async function findLocation() {
+        const address = document.getElementById("location").value.trim();
+
+        if (!address) {
+          alert("Please enter an address.");
+          return;
+        }
+
+        try {
+          const pos = await geocodeAddress(address);
+
+          if (!pos) {
+            alert("Location not found. Check the address and try again.");
+            return;
+          }
+
+          moveToLocation(pos);
+        } catch (err) {
+          console.error(err);
+          alert(
+            "Address lookup failed. Check the browser console for details."
+          );
+        }
+      }
+
+      function useCurrentLocation() {
+        if (!navigator.geolocation) {
+          alert("Your browser does not support location services.");
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const pos = {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude,
+            };
+
+            document.getElementById("location").value =
+              pos.lat.toFixed(6) + ", " + pos.lng.toFixed(6);
+
+            moveToLocation(pos);
+          },
+          (error) => {
+            let message = "Could not get your current location.";
+
+            if (error.code === error.PERMISSION_DENIED) {
+              message =
+                "Location permission was denied. Allow location access in your browser settings and try again.";
+            } else if (error.code === error.POSITION_UNAVAILABLE) {
+              message = "Your current location is unavailable.";
+            } else if (error.code === error.TIMEOUT) {
+              message = "Location request timed out. Please try again.";
+            }
+
+            alert(message);
+          },
+          {
+            enableHighAccuracy: false,
+            timeout: 10000,
+            maximumAge: 60000,
+          }
+        );
+      }
+    </script>
+
+    <script async
+      src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initMap">
+    </script>
+
+  </div>
+</div>
 {% endblock %}

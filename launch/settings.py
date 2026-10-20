@@ -45,8 +45,9 @@ INSTALLED_APPS = [
     'accounts',
     'jobs',
     'emailer',
+    'inbox',
 
-    'import_export',
+    # 'import_export',
 ]
 
 MIDDLEWARE = [
