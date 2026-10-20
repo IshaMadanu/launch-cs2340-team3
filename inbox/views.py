@@ -73,9 +73,14 @@ def conversation_detail(request, pk):
 
 @login_required
 def start_conversation(request, username):
-    person_two = get_object_or_404(User, username=username)
- 
+    other = get_object_or_404(User, username=username)
+
+    if other == request.user:
+        raise PermissionDenied
+
+    person_one, person_two = sorted([request.user, other], key=lambda u: u.pk)
+
     conversation, _ = Conversation.objects.get_or_create(
-        person_one=request.user, person_two=person_two
+        person_one=person_one, person_two=person_two
     )
     return redirect("inbox:detail", pk=conversation.pk)

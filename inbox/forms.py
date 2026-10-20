@@ -13,4 +13,4 @@ class MessageForm(forms.ModelForm):
         body = self.cleaned_data["body"].strip()
         if not body:
             raise forms.ValidationError("Message can't be empty.")
-            return body
+        return body

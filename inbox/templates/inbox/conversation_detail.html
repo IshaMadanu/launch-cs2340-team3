@@ -1,38 +1,101 @@
 {% extends "base.html" %}
 
 {% block content %}
-<style>
-  .thread { max-width: 640px; }
-  .thread-messages { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
-  .msg { max-width: 75%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; word-wrap: break-word; }
-  .msg-mine { align-self: flex-end; background: #2563eb; color: #fff; }
-  .msg-theirs { align-self: flex-start; background: #f3f4f6; color: #111827; }
-  .msg-time { display: block; font-size: 0.7rem; opacity: 0.7; margin-top: 4px; }
-  .thread-form textarea { width: 100%; box-sizing: border-box; }
-  .thread-form .errorlist { color: #b91c1c; list-style: none; padding: 0; margin: 4px 0; }
-</style>
+{# TODO: respect the candidate's name visibility setting when the viewer is a recruiter #}
+{% with other_name=other.get_full_name|default:other.username %}
+<div class="job-form-page">
+  <div class="job-form">
 
-<div class="thread">
-  <p><a href="{% url 'inbox:list' %}">&larr; Back to inbox</a></p>
+    <a class="text-white-50 text-decoration-none small d-inline-block mb-3"
+       href="{% url 'inbox:inbox_list' %}">&larr; Back to inbox</a>
 
-  <h1>{{ other.get_full_name|default:other.username }}</h1>
+    {% if messages_list %}
+      <h1 class="job-form-heading mb-1">Conversation with <span>{{ other_name }}</span></h1>
+      <p class="map-hint mb-4">Keep the dialogue going</p>
+    {% else %}
+      <h1 class="job-form-heading mb-1">Send out a <span>signal</span>!</h1>
+      <p class="map-hint mb-4">Start a dialogue with {{ other_name }}</p>
+    {% endif %}
 
-  <div class="thread-messages">
-    {% for message in messages_list %}
-      <div class="msg {% if message.sender_id == user.pk %}msg-mine{% else %}msg-theirs{% endif %}">
-        {{ message.body }}
-        <span class="msg-time">{{ message.created_at|date:"M j, g:i a" }}</span>
+    <div class="row">
+
+      {# ---------------- LEFT: history + compose ---------------- #}
+      <div class="col-lg-8">
+
+        {% if messages_list %}
+          <div id="thread-panel" class="d-flex flex-column gap-2 mb-4 overflow-auto" style="max-height: 380px;">
+            {% for message in messages_list %}
+              {% if message.sender_id == user.pk %}
+                <div class="profile-box w-75 mb-0 ms-auto" style="background: linear-gradient(90deg, #9e74f4, #21c5f4);">
+                  {{ message.body|linebreaksbr }}
+                  <small>{{ message.created_at|date:"M j, g:i a" }}</small>
+                </div>
+              {% else %}
+                <div class="profile-box w-75 mb-0">
+                  {{ message.body|linebreaksbr }}
+                  <small>{{ message.created_at|date:"M j, g:i a" }}</small>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {# .job-create gives the big compose box and the gradient/white action buttons #}
+        <form method="post" class="job-create">
+          {% csrf_token %}
+          <div class="form-field create-desc">
+            {% for error in form.body.errors %}
+              <div class="field-error mb-2">{{ error }}</div>
+            {% endfor %}
+            {{ form.body }}
+          </div>
+          <div class="job-form-actions mt-4">
+            <button type="submit" class="btn-post">Send message to {{ other_name }}</button>
+            <a href="{% url 'inbox:inbox_list' %}" class="btn-cancel">Cancel</a>
+          </div>
+        </form>
+
       </div>
-    {% empty %}
-      <p>No messages yet. Say hello!</p>
-    {% endfor %}
-  </div>
 
-  <form method="post" class="thread-form">
-    {% csrf_token %}
-    {{ form.body.errors }}
-    {{ form.body }}
-    <button type="submit">Send</button>
-  </form>
+      {# ---------------- RIGHT: person card ---------------- #}
+      <div class="col-lg-4 mt-4 mt-lg-0">
+        <aside class="candidate-card h-auto text-dark">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="candidate-avatar d-flex align-items-center justify-content-center fw-bold text-dark">
+              {{ other.username|slice:":1"|upper }}
+            </div>
+            <div>
+              <div class="candidate-name">{{ other_name }}</div>
+              {# `card` is optional: see the note about building it in the view #}
+              {% if card.headline %}<div class="candidate-headline">{{ card.headline }}</div>{% endif %}
+            </div>
+          </div>
+
+          {% if card.school or card.location %}
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              {% if card.school %}<span class="candidate-tag">{{ card.school }}</span>{% endif %}
+              {% if card.location %}
+                <span class="candidate-tag"><i class="fa-solid fa-location-dot"></i> {{ card.location }}</span>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          {% if card.skills %}
+            <div class="d-flex flex-wrap gap-2">
+              {% for skill in card.skills %}<span class="candidate-tag">{{ skill }}</span>{% endfor %}
+            </div>
+          {% endif %}
+        </aside>
+      </div>
+
+    </div>
+  </div>
 </div>
+
+<script>
+  // Open long threads scrolled to the newest message.
+  const panel = document.getElementById("thread-panel");
+  if (panel) panel.scrollTop = panel.scrollHeight;
+</script>
+{% endwith %}
 {% endblock %}
