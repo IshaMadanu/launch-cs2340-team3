@@ -381,11 +381,10 @@ def apply(request, id):
 
     if request.method == 'POST':
         Application.objects.create(
-            note=request.POST.get('note', ''),
+            note=request.POST['note'],
             job=job,
             user=request.user
         )
-
         messages.success(request, 'Application submitted successfully!')
         return redirect('jobs.my_applications')
 

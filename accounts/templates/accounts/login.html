@@ -1,65 +1,60 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="p-3 mt-4">
+<div class="job-form-page">
   <div class="container">
     <div class="row justify-content-center">
-      <div class="col-md-8">
-        <div class="card shadow p-3 mb-4 rounded">
-          <div class="card-body">
-            <h2>Login</h2>
-            <hr />
+      <div class="col-md-8 col-lg-6">
+        <div class="bg-white text-dark rounded-3 shadow p-4 p-md-5">
 
-            {% if template_data.error %}
-              <div class="alert alert-danger" role="alert">
-                {{ template_data.error }}
-              </div>
-            {% endif %}
+          <h2 class="fw-bold text-center mb-1">Welcome back!</h2>
+          <p class="text-center text-muted small mb-4">Enter your login details below</p>
 
-            <form method="POST">
-              {% csrf_token %}
+          {% if template_data.error %}
+            <div class="alert alert-danger py-2 small" role="alert">
+              {{ template_data.error }}
+            </div>
+          {% endif %}
 
+          <form method="POST">
+            {% csrf_token %}
+
+            <input type="hidden" name="next" value="{{ request.GET.next }}">
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="username">Username</label>
               <input
-                type="hidden"
-                name="next"
-                value="{{ request.GET.next }}"
+                id="username"
+                type="text"
+                name="username"
+                required
+                autocomplete="username"
+                class="form-control"
               >
+            </div>
 
-              <p>
-                <label for="username">Username</label>
-                <input
-                  id="username"
-                  type="text"
-                  name="username"
-                  required
-                  autocomplete="username"
-                  class="form-control"
-                >
-              </p>
+            <div class="mb-4">
+              <label class="form-label small fw-semibold" for="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                name="password"
+                required
+                autocomplete="current-password"
+                class="form-control"
+              >
+            </div>
 
-              <p>
-                <label for="password">Password</label>
-                <input
-                  id="password"
-                  type="password"
-                  name="password"
-                  required
-                  autocomplete="current-password"
-                  class="form-control"
-                >
-              </p>
+            <button type="submit" class="create-job-btn w-100">Login</button>
+          </form>
 
-              <div class="text-center">
-                <button
-                  type="submit"
-                  class="btn bg-dark text-white"
-                >
-                  Login
-                </button>
-              </div>
-            </form>
+          <hr class="my-4">
 
-          </div>
+          <p class="text-center text-muted small mb-2">New to Launch?</p>
+          <a href="{% url 'accounts.signup' %}" class="create-job-btn d-block text-center text-white w-100">
+            Sign up
+          </a>
+
         </div>
       </div>
     </div>

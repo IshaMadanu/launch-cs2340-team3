@@ -1,62 +1,104 @@
 {% extends 'base.html' %}
+
 {% block content %}
-<div class="p-3 mt-4">
+<div class="job-form-page">
   <div class="container">
     <div class="row justify-content-center">
-      <div class="col-md-8">
-        <div class="card shadow p-3 mb-4 rounded">
-          <div class="card-body">
-            <h2>Sign Up</h2>
-            <hr />
-            <form method="POST">
-              {% csrf_token %}
+      <div class="col-md-8 col-lg-6">
+        <div class="bg-white text-dark rounded-3 shadow p-4 p-md-5">
+
+          <h2 class="fw-bold text-center mb-1">Welcome to Launch!</h2>
+          <p class="text-center text-muted small mb-4">Enter your information below to get started</p>
+
+          <form method="POST">
+            {% csrf_token %}
+
+            {% for error in template_data.form.non_field_errors %}
+              <div class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
+            {% endfor %}
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="{{ template_data.form.username.id_for_label }}">
+                {{ template_data.form.username.label }}
+              </label>
+              {{ template_data.form.username }}
+              {% for error in template_data.form.username.errors %}
+                <div class="text-danger small mt-1">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="{{ template_data.form.email.id_for_label }}">
+                {{ template_data.form.email.label }}
+              </label>
+              {{ template_data.form.email }}
+              {% for error in template_data.form.email.errors %}
+                <div class="text-danger small mt-1">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="{{ template_data.form.password1.id_for_label }}">
+                {{ template_data.form.password1.label }}
+              </label>
+              {{ template_data.form.password1 }}
+              {% for error in template_data.form.password1.errors %}
+                <div class="text-danger small mt-1">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="{{ template_data.form.password2.id_for_label }}">
+                {{ template_data.form.password2.label }}
+              </label>
+              {{ template_data.form.password2 }}
+              {% for error in template_data.form.password2.errors %}
+                <div class="text-danger small mt-1">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold" for="{{ template_data.form.role.id_for_label }}">
+                {{ template_data.form.role.label }}
+              </label>
+              {{ template_data.form.role }}
+              {% for error in template_data.form.role.errors %}
+                <div class="text-danger small mt-1">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            {# Only shown when "recruiter" is selected (see script below) #}
+            <div id="company-fields" style="display: none;">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold" for="{{ template_data.form.company_name.id_for_label }}">
+                  {{ template_data.form.company_name.label }}
+                </label>
+                {{ template_data.form.company_name }}
+                {% for error in template_data.form.company_name.errors %}
+                  <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
+              </div>
 
               <div class="mb-3">
-                {{ template_data.form.username.label_tag }}
-                {{ template_data.form.username }}
-                {{ template_data.form.username.errors }}
+                <label class="form-label small fw-semibold" for="{{ template_data.form.company_email.id_for_label }}">
+                  {{ template_data.form.company_email.label }}
+                </label>
+                {{ template_data.form.company_email }}
+                {% for error in template_data.form.company_email.errors %}
+                  <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
               </div>
- 
-              <div class="mb-3">
-                {{ template_data.form.email.label_tag }}
-                {{ template_data.form.email }}
-                {{ template_data.form.email.errors }}
-              </div>
- 
-              <div class="mb-3">
-                {{ template_data.form.password1.label_tag }}
-                {{ template_data.form.password1 }}
-                {{ template_data.form.password1.errors }}
-              </div>
- 
-              <div class="mb-3">
-                {{ template_data.form.password2.label_tag }}
-                {{ template_data.form.password2 }}
-                {{ template_data.form.password2.errors }}
-              </div>
- 
-              <div class="mb-3">
-                {{ template_data.form.role.label_tag }}
-                {{ template_data.form.role }}
-                {{ template_data.form.role.errors }}
-              </div>
- 
-              <div id="company-fields" style="display: none;">
-                <div class="mb-3">
-                  {{ template_data.form.company_name.label_tag }}
-                  {{ template_data.form.company_name }}
-                  {{ template_data.form.company_name.errors }}
-                </div>
- 
-                <div class="mb-3">
-                  {{ template_data.form.company_email.label_tag }}
-                  {{ template_data.form.company_email }}
-                  {{ template_data.form.company_email.errors }}
-                </div>
-              </div>
-              <button type="submit" class="btn bg-dark text-white">Sign Up</button>
-            </form>
-          </div>
+            </div>
+
+            <button type="submit" class="create-job-btn w-100 mt-2">Sign up</button>
+          </form>
+
+          <hr class="my-4">
+
+          <a href="{% url 'accounts.login' %}" class="create-job-btn d-block text-center text-white w-100">
+            Return to login
+          </a>
+
         </div>
       </div>
     </div>
@@ -64,15 +106,19 @@
 </div>
 
 <script>
+  // Make sure every rendered input/select gets Bootstrap's styling, whatever the form class set.
+  document.querySelectorAll("form input:not([type=hidden]), form select").forEach(function (el) {
+    el.classList.add(el.tagName === "SELECT" ? "form-select" : "form-control");
+  });
+
   const roleSelect = document.getElementById('id_role');
   const companyFields = document.getElementById('company-fields');
- 
+
   function toggleCompanyFields() {
     companyFields.style.display = roleSelect.value === 'recruiter' ? 'block' : 'none';
   }
- 
+
   roleSelect.addEventListener('change', toggleCompanyFields);
   toggleCompanyFields(); // run on load in case of a validation error re-render with recruiter already selected
 </script>
-
 {% endblock content %}
