@@ -39,7 +39,10 @@
               Job Map
             </a>
         {% endif %}
-        {% if user.is_authenticated and request.user.account.role == 'recruiter' %}
+          {% if user.is_authenticated and request.user.account.role == 'recruiter' %}
+            <a class="nav-link" href="{% url 'jobs.dashboard' %}">
+              Dashboard
+            </a>
             <a class="nav-link" href="{% url 'jobs.candidate_search' %}">
               Candidate Board
             </a>
@@ -48,6 +51,9 @@
             </a>
             <a class="nav-link" href="{% url 'jobs.create' %}">
               Create Job
+            </a>
+            <a class="nav-link" href="{% url 'jobs.notifications' %}">
+              Notifications{% if unread_notification_count %} <span class="badge bg-danger">{{ unread_notification_count }}</span>{% endif %}
             </a>
           {% endif %}
           {% if user.is_authenticated and request.user.account.role == 'candidate' %}

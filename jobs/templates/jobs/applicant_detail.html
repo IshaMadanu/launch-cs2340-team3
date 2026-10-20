@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="recruiter-dashboard">
+
+  <div class="recruiter-dashboard-header">
+    <div>
+      <h1>{{ profile.name }}</h1>
+
+      {% if profile.headline %}
+        <p>{{ profile.headline }}</p>
+      {% endif %}
+    </div>
+
+    <a
+      href="{% url 'jobs.applicants' application.job.id %}"
+      class="btn btn-secondary"
+    >
+      Back to Applicants
+    </a>
+  </div>
+
+  <div class="job-card">
+    <h2>Application Details</h2>
+
+    <p><strong>Position:</strong> {{ application.job.title }}</p>
+
+    {% if application.status %}
+      <p><strong>Status:</strong> {{ application.status }}</p>
+    {% endif %}
+
+    {% if application.created_at %}
+      <p><strong>Applied:</strong> {{ application.created_at|date:"M d, Y" }}</p>
+    {% endif %}
+  </div>
+
+  <div class="job-card">
+    <h2>Candidate Profile</h2>
+
+    {% if profile.location %}
+      <p><strong>Location:</strong> {{ profile.location }}</p>
+    {% endif %}
+
+    {% if profile.bio %}
+      <p>{{ profile.bio }}</p>
+    {% endif %}
+
+    {% if profile.skills.all %}
+      <h3>Skills</h3>
+      <div>
+        {% for skill in profile.skills.all %}
+          <span>{{ skill.name }}</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if profile.educations.all %}
+      <h3>Education</h3>
+      {% for education in profile.educations.all %}
+        <p>
+          <strong>{{ education.institution }}</strong>
+          {% if education.degree %} — {{ education.degree }}{% endif %}
+        </p>
+      {% endfor %}
+    {% endif %}
+
+    {% if profile.projects.all %}
+      <h3>Projects</h3>
+      {% for project in profile.projects.all %}
+        <p>
+          <strong>{{ project.name }}</strong>
+          {% if project.description %} — {{ project.description }}{% endif %}
+        </p>
+      {% endfor %}
+    {% endif %}
+
+    {% if profile.work_experiences.all %}
+      <h3>Experience</h3>
+      {% for experience in profile.work_experiences.all %}
+        <p>
+          <strong>{{ experience.title }}</strong>
+          at {{ experience.company }}
+        </p>
+        {% if experience.description %}
+          <p>{{ experience.description }}</p>
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

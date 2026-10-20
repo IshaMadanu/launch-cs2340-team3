@@ -132,4 +132,20 @@ class Link(models.Model):
         return self.url
  
 
+class Project(models.Model):
+    profile = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="projects"
+    )
+    name = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+    visible = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.name
+
 

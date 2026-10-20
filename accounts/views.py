@@ -1,6 +1,6 @@
 from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.forms import UserCreationForm
-from .forms import CustomUserCreationForm, CustomErrorList, ProfileForm, WorkExperienceFormSet, EducationFormSet, SkillFormSet, LinkFormSet
+from .forms import CustomUserCreationForm, CustomErrorList, ProfileForm, WorkExperienceFormSet, EducationFormSet, SkillFormSet, LinkFormSet, ProjectFormSet
 from django.shortcuts import redirect
 from django.forms.utils import ErrorList
 from django.utils.safestring import mark_safe
@@ -119,6 +119,7 @@ def profile_detail(request, username=None):
         "work_experiences": shown(profile.work_experiences.all()),
         "links": shown(profile.links.all()),
         "skills": profile.skills.all() if is_owner else profile.skills.filter(skills_visible=True),    
+        "projects": shown(profile.projects.all()),
     }
     return render(request, "accounts/profile_detail.html", context)
  
@@ -132,29 +133,31 @@ def profile_edit(request):
     profile, created = Profile.objects.get_or_create(
         user=request.user, defaults=_profile_defaults(request.user)
     )
- 
+
     form = ProfileForm(instance=profile)
     work_formset = WorkExperienceFormSet(instance=profile, prefix="work")
     edu_formset = EducationFormSet(instance=profile, prefix="edu")
     skill_formset = SkillFormSet(instance=profile, prefix="skill")
     link_formset = LinkFormSet(instance=profile, prefix="link")
- 
+    project_formset = ProjectFormSet(instance=profile, prefix="project")
+
     if request.method == "POST":
         form = ProfileForm(request.POST, request.FILES, instance=profile)
         work_formset = WorkExperienceFormSet(request.POST, instance=profile, prefix="work")
         edu_formset = EducationFormSet(request.POST, instance=profile, prefix="edu")
         skill_formset = SkillFormSet(request.POST, instance=profile, prefix="skill")
         link_formset = LinkFormSet(request.POST, instance=profile, prefix="link")
- 
-        formsets = [work_formset, edu_formset, skill_formset, link_formset]
- 
+        project_formset = ProjectFormSet(request.POST, instance=profile, prefix="project")
+
+        formsets = [work_formset, edu_formset, skill_formset, link_formset, project_formset]
+
         if form.is_valid() and all(fs.is_valid() for fs in formsets):
             form.save()
             for fs in formsets:
                 fs.save()
             messages.success(request, "Profile saved.")
             return redirect("detail")
- 
+
     return render(
         request,
         "accounts/profile_form.html",
@@ -164,5 +167,6 @@ def profile_edit(request):
             "edu_formset": edu_formset,
             "skill_formset": skill_formset,
             "link_formset": link_formset,
+            "project_formset": project_formset,
         },
     )

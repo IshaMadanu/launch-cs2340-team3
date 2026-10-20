@@ -90,6 +90,35 @@
           </div>
         </template>
 
+        {# Projects #}
+        <h2 class="profile-section-title">Projects</h2>
+        {{ project_formset.management_form }}
+        <div id="project-formset-rows">
+          {% for f in project_formset %}
+            <div class="formset-row">
+              {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <div class="d-flex gap-3 align-items-end mb-2">
+                <div class="flex-fill form-field">{{ f.name.label_tag }}{{ f.name }}{{ f.name.errors }}</div>
+                <div class="profile-vis"><small>Visibility</small>{{ f.visible }}</div>
+              </div>
+              <div class="form-field">{{ f.description.label_tag }}{{ f.description }}{{ f.description.errors }}</div>
+            </div>
+          {% endfor %}
+        </div>
+        <button type="button" class="profile-add-btn" data-add="project">Add another project +</button>
+        <template id="project-empty-form">
+          <div class="formset-row">
+            {% with f=project_formset.empty_form %}
+              {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <div class="d-flex gap-3 align-items-end mb-2">
+                <div class="flex-fill form-field">{{ f.name.label_tag }}{{ f.name }}</div>
+                <div class="profile-vis"><small>Visibility</small>{{ f.visible }}</div>
+              </div>
+              <div class="form-field">{{ f.description.label_tag }}{{ f.description }}</div>
+            {% endwith %}
+          </div>
+        </template>
+
         {# Skills (each skill has its own visibility box) #}
         <h2 class="profile-section-title">Skills</h2>
         {{ skill_formset.management_form }}
