@@ -401,7 +401,7 @@ def candidate_search(request):
     """
     query = request.GET.get("q", "").strip()
 
-    results = Profile.objects.all()
+    results = Profile.objects.filter(user__account__role='candidate')
 
     if query:
         results = results.filter(
