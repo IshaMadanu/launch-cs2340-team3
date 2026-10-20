@@ -1,55 +1,82 @@
 {% extends 'base.html' %}
-{% block content %}
-{% load static %}
-<div class="p-3">
-  <div class="container">
-    <div class="row mt-3">
-      <div class="col-md-6 mx-auto mb-3">
-        <h2>{{ template_data.job.title }}</h2>
-        <hr />
-        <p><b>Description:</b> {{template_data.job.description }}</p>
-        <p><b>Salary:</b> ${{template_data.job.salary }}</p>
 
-        {% if user.is_authenticated %}
-        <div class="container mt-4">
-          <div class="row justify-content-center">
-            <div class="col-12">
-              <div class="card shadow p-3 mb-4 rounded">
-                <div class="card-body">
-                  <b class="text-start">Send a short note with your application!</b>
-                  <br />
-                  <br />
-                  <form method="POST" action="{% url 'jobs.apply' id=template_data.job.id %}">
-                    {% csrf_token %}
-                    <p>
-                      <label for="note">Note:</label>
-                      <textarea name="note" class="form-control" id="note"></textarea>
-                    </p>
-                    <div class="text-center">
-                      <button type="submit" class="btn bg-dark text-white">Submit</button>
-                  </form>
-                  </div>
-                </div>
-              </div>
+{% block content %}
+{% with job=template_data.job %}
+<div class="job-form-page">
+  <div class="job-form">
+    <div class="row g-4">
+
+      {# ---------------- LEFT: job details card ---------------- #}
+      <div class="col-lg-5">
+        <div class="candidate-card h-auto text-dark">
+
+          <div class="d-flex align-items-center gap-3 mb-3">
+            {% if job.image %}
+              <div class="figma-logo-box"><img src="{{ job.image.url }}" alt=""></div>
+            {% endif %}
+            <div class="figma-job-title">
+              {% if job.recruiter.account.company_name %}
+                <div class="figma-company">{{ job.recruiter.account.company_name }}</div>
+              {% endif %}
+              <h3>{{ job.title }}</h3>
             </div>
           </div>
-        </div>
-        {% endif %}
 
+          <div class="figma-meta-row mb-2">
+            <span class="figma-meta">${{ job.salary }}</span>
+            {% if job.location %}
+              <span class="figma-meta"><i class="fa-solid fa-location-dot"></i> {{ job.location }}</span>
+            {% endif %}
+            {% if job.work_type %}
+              <span class="figma-meta">{{ job.get_work_type_display }}</span>
+            {% endif %}
+            {% if job.visa_sponsorship %}
+              <span class="figma-meta">Visa sponsorship</span>
+            {% endif %}
+          </div>
+
+          {% if template_data.skills_list %}
+            <div class="figma-skills-row mb-3">
+              {% for skill in template_data.skills_list %}
+                <span class="figma-skill">{{ skill }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <p class="small mb-0">{{ job.description|linebreaksbr }}</p>
+
+        </div>
+      </div>
+
+      {# ---------------- RIGHT: note + actions ---------------- #}
+      <div class="col-lg-7">
         {% if user.is_authenticated %}
-          <form method="POST" action="{% url 'jobs.addCart' template_data.job.id %}">
+          {# .job-create gives the big textarea and the gradient/white action buttons #}
+          <form method="POST" action="{% url 'jobs.apply' id=job.id %}" class="job-create">
             {% csrf_token %}
 
-            <button type="submit" class="btn btn-primary">
-              Add to Cart
-            </button>
+            <div class="form-field create-desc">
+              <textarea name="note" id="note" placeholder="Write a tailored note on why you're a great fit for this role..."></textarea>
+            </div>
+
+            <div class="job-form-actions mt-4">
+              <button type="submit" class="btn-post">Submit</button>
+              {# Same form, but this button posts to the cart view instead (the note isn't saved) #}
+              <button type="submit" formaction="{% url 'jobs.addCart' job.id %}" class="btn-cancel" role="button">
+                Add this job to cart
+              </button>
+            </div>
           </form>
+        {% else %}
+          <div class="candidate-card h-auto text-dark text-center">
+            <p class="mb-3">Log in to apply to this job or save it to your cart.</p>
+            <a href="{% url 'accounts.login' %}" class="create-job-btn d-block text-white">Log in</a>
+          </div>
         {% endif %}
       </div>
-      <div class="col-md-6 mx-auto mb-3 text-center">
-        <img src="{{ template_data.job.image.url }}" class="rounded img-card-400" />
-      </div>
+
     </div>
   </div>
 </div>
+{% endwith %}
 {% endblock content %}
