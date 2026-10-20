@@ -7,6 +7,7 @@ from django.utils import timezone
  
 from .forms import MessageForm
 from .models import Conversation
+from .cards import display_for
 # Create your views here.
 
 User = get_user_model()
@@ -32,7 +33,8 @@ def inbox_list(request):
     )
 
     for conversation in conversations:
-        conversation.other = conversation.other_participant(request.user)
+       conversation.other = conversation.other_participant(request.user)
+       conversation.other_name, _ = display_for(request.user, conversation.other)
         
     return render(request, "inbox/inbox_list.html", {"conversations": conversations})
 
@@ -59,13 +61,18 @@ def conversation_detail(request, pk):
     conversation.messages.filter(read_at__isnull=True).exclude(
         sender=request.user
     ).update(read_at=timezone.now())
+
+    other = conversation.other_participant(request.user)
+    other_name, card = display_for(request.user, other)
  
     return render(
         request,
         "inbox/conversation_detail.html",
         {
             "conversation": conversation,
-            "other": conversation.other_participant(request.user),
+            "other": other,
+            "other_name": other_name,
+            "card": card,
             "messages_list": conversation.messages.select_related("sender"),
             "form": form,
         },

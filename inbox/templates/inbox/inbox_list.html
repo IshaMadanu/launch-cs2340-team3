@@ -11,13 +11,12 @@
       {% for conversation in conversations %}
         <div class="figma-job-card">
 
-          {# Left: avatar + name #}
+          {# Left: avatar + name (other_name already respects the candidate's visibility settings) #}
           <div class="figma-job-main">
-            {# TODO: respect the candidate's name visibility setting when the viewer is a recruiter #}
-            <div class="figma-logo-box fs-3 fw-bold">{{ conversation.other.username|slice:":1"|upper }}</div>
+            <div class="figma-logo-box fs-3 fw-bold">{{ conversation.other_name|slice:":1"|upper }}</div>
             <div class="figma-job-title">
               <div class="figma-company">{{ conversation.last_message_at|timesince }} ago</div>
-              <h3>{{ conversation.other.get_full_name|default:conversation.other.username }}</h3>
+              <h3>{{ conversation.other_name }}</h3>
             </div>
           </div>
 
@@ -41,7 +40,7 @@
       {% endfor %}
     {% else %}
       <div class="figma-empty-cart">
-        <h3>No messages yet</h3>
+        <h3>No signals yet</h3>
         <p>Messages will show up here.</p>
       </div>
     {% endif %}

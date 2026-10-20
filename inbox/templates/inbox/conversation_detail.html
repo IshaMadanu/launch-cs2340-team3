@@ -1,8 +1,6 @@
 {% extends "base.html" %}
 
 {% block content %}
-{# TODO: respect the candidate's name visibility setting when the viewer is a recruiter #}
-{% with other_name=other.get_full_name|default:other.username %}
 <div class="job-form-page">
   <div class="job-form">
 
@@ -61,12 +59,15 @@
       <div class="col-lg-4 mt-4 mt-lg-0">
         <aside class="candidate-card h-auto text-dark">
           <div class="d-flex align-items-center gap-3 mb-3">
-            <div class="candidate-avatar d-flex align-items-center justify-content-center fw-bold text-dark">
-              {{ other.username|slice:":1"|upper }}
-            </div>
+            {% if card.picture_url %}
+              <img src="{{ card.picture_url }}" alt="" class="candidate-avatar object-fit-cover">
+            {% else %}
+              <div class="candidate-avatar d-flex align-items-center justify-content-center fw-bold text-dark">
+                {{ other_name|slice:":1"|upper }}
+              </div>
+            {% endif %}
             <div>
               <div class="candidate-name">{{ other_name }}</div>
-              {# `card` is optional: see the note about building it in the view #}
               {% if card.headline %}<div class="candidate-headline">{{ card.headline }}</div>{% endif %}
             </div>
           </div>
@@ -97,5 +98,4 @@
   const panel = document.getElementById("thread-panel");
   if (panel) panel.scrollTop = panel.scrollHeight;
 </script>
-{% endwith %}
 {% endblock %}
