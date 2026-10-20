@@ -276,6 +276,7 @@ def apply(request, id):
         application.job = job
         application.user = request.user
         application.save()
+        messages.success(request, "Application sent!")
     return redirect('jobs.show', id=id)
 
 @recruiter_required
