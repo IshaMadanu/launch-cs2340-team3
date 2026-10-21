@@ -29,53 +29,63 @@
         </a>
         <div class="navbar-nav">
         {% if user.is_authenticated %}
-            <a class="nav-link" href="{% url 'detail' %}">
-              Profile
-            </a>
-            <a class="nav-link" href="{% url 'inbox:inbox_list' %}">
-              Inbox
-            </a>
-            <a class="nav-link" href="{% url 'jobs.index' %}">
-                Job Board
-            </a>
 
             {% if user.is_superuser %}
-              <a class="nav-link" href="{% url 'jobs.candidate_map' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.index' or request.resolver_match.view_name == 'jobs.show' or request.resolver_match.view_name == 'jobs.apply' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.index' or request.resolver_match.view_name == 'jobs.show' or request.resolver_match.view_name == 'jobs.apply' %}aria-current="page"{% endif %} href="{% url 'jobs.index' %}">
+                Job Board
+            </a>
+              <a class="nav-link{% if request.resolver_match.view_name == 'jobs.map' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.map' %}aria-current="page"{% endif %} href="{% url 'jobs.map' %}">
                 Map
               </a>
-            {% elif user.account.role == 'recruiter' %}
-              <a class="nav-link" href="{% url 'jobs.candidate_map' %}">
-                Map
-              </a>
-            {% else %}
-              <a class="nav-link" href="{% url 'jobs.map' %}">
-                Map
+              <a class="nav-link{% if request.resolver_match.view_name == 'jobs.candidate_map' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.candidate_map' %}aria-current="page"{% endif %} href="{% url 'jobs.candidate_map' %}">
+                Candidate Map
               </a>
             {% endif %}
         {% endif %}
           {% if user.is_authenticated and request.user.account.role == 'recruiter' %}
-            <a class="nav-link" href="{% url 'jobs.dashboard' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.dashboard' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.dashboard' %}aria-current="page"{% endif %} href="{% url 'jobs.dashboard' %}">
               Dashboard
             </a>
-            <a class="nav-link" href="{% url 'jobs.candidate_search' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.candidate_search' or request.resolver_match.view_name == 'jobs.pipeline' or request.resolver_match.view_name == 'jobs.applicants' or request.resolver_match.view_name == 'jobs.applicant_detail' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.candidate_search' or request.resolver_match.view_name == 'jobs.pipeline' or request.resolver_match.view_name == 'jobs.applicants' or request.resolver_match.view_name == 'jobs.applicant_detail' %}aria-current="page"{% endif %} href="{% url 'jobs.candidate_search' %}">
               Candidate Board
             </a>
-            <a class="nav-link" href="{% url 'jobs.recruiter' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.candidate_map' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.candidate_map' %}aria-current="page"{% endif %} href="{% url 'jobs.candidate_map' %}">
+                Map
+            </a>
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.index' or request.resolver_match.view_name == 'jobs.show' or request.resolver_match.view_name == 'jobs.apply' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.index' or request.resolver_match.view_name == 'jobs.show' or request.resolver_match.view_name == 'jobs.apply' %}aria-current="page"{% endif %} href="{% url 'jobs.index' %}">
+                Job Board
+            </a>
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.recruiter' or request.resolver_match.view_name == 'jobs.edit' or request.resolver_match.view_name == 'jobs.delete' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.recruiter' or request.resolver_match.view_name == 'jobs.edit' or request.resolver_match.view_name == 'jobs.delete' %}aria-current="page"{% endif %} href="{% url 'jobs.recruiter' %}">
               My Jobs
             </a>
-            <a class="nav-link" href="{% url 'jobs.create' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.create' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.create' %}aria-current="page"{% endif %} href="{% url 'jobs.create' %}">
               Create Job
             </a>
-            <a class="nav-link" href="{% url 'jobs.notifications' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'detail' or request.resolver_match.url_name == 'detail_public' or request.resolver_match.url_name == 'edit' %} active{% endif %}" {% if request.resolver_match.view_name == 'detail' or request.resolver_match.url_name == 'detail_public' or request.resolver_match.url_name == 'edit' %}aria-current="page"{% endif %} href="{% url 'detail' %}">
+              Profile
+            </a>
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.notifications' or request.resolver_match.view_name == 'jobs.delete_search' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.notifications' or request.resolver_match.view_name == 'jobs.delete_search' %}aria-current="page"{% endif %} href="{% url 'jobs.notifications' %}">
               Notifications{% if unread_notification_count %} <span class="badge bg-danger">{{ unread_notification_count }}</span>{% endif %}
             </a>
           {% endif %}
           {% if user.is_authenticated and request.user.account.role == 'candidate' %}
-            <a class="nav-link" href="{% url 'jobs.cart' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.index' or request.resolver_match.view_name == 'jobs.show' or request.resolver_match.view_name == 'jobs.apply' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.index' or request.resolver_match.view_name == 'jobs.show' or request.resolver_match.view_name == 'jobs.apply' %}aria-current="page"{% endif %} href="{% url 'jobs.index' %}">
+                  Job Board
+            </a>
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.map' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.map' %}aria-current="page"{% endif %} href="{% url 'jobs.map' %}">
+                Map
+              </a>
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.cart' or request.resolver_match.view_name == 'jobs.addCart' or request.resolver_match.view_name == 'jobs.remove_from_cart' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.cart' or request.resolver_match.view_name == 'jobs.addCart' or request.resolver_match.view_name == 'jobs.remove_from_cart' %}aria-current="page"{% endif %} href="{% url 'jobs.cart' %}">
               My Cart
             </a>
-            <a class="nav-link" href="{% url 'jobs.my_applications' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.my_applications' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.my_applications' %}aria-current="page"{% endif %} href="{% url 'jobs.my_applications' %}">
               My Applications
+            </a>
+            <a class="nav-link{% if request.resolver_match.view_name == 'detail' or request.resolver_match.url_name == 'detail_public' or request.resolver_match.url_name == 'edit' %} active{% endif %}" {% if request.resolver_match.view_name == 'detail' or request.resolver_match.url_name == 'detail_public' or request.resolver_match.url_name == 'edit' %}aria-current="page"{% endif %} href="{% url 'detail' %}">
+              Profile
+            </a>
+            <a class="nav-link{% if request.resolver_match.view_name == 'inbox:inbox_list' or request.resolver_match.view_name == 'inbox:detail' or request.resolver_match.view_name == 'inbox:start' %} active{% endif %}" {% if request.resolver_match.view_name == 'inbox:inbox_list' or request.resolver_match.view_name == 'inbox:detail' or request.resolver_match.view_name == 'inbox:start' %}aria-current="page"{% endif %} href="{% url 'inbox:inbox_list' %}">
+              Inbox
             </a>
         {% endif %}
 
@@ -84,10 +94,10 @@
               Logout ({{ user.username }})
             </a>
         {% else %}
-            <a class="nav-link" href="{% url 'accounts.login' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'accounts.login' %} active{% endif %}" {% if request.resolver_match.view_name == 'accounts.login' %}aria-current="page"{% endif %} href="{% url 'accounts.login' %}">
               Login
             </a>
-            <a class="nav-link" href="{% url 'accounts.signup' %}">
+            <a class="nav-link{% if request.resolver_match.view_name == 'accounts.signup' %} active{% endif %}" {% if request.resolver_match.view_name == 'accounts.signup' %}aria-current="page"{% endif %} href="{% url 'accounts.signup' %}">
               Sign Up
             </a>
         {% endif %}
