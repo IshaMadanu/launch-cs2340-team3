@@ -10,7 +10,8 @@ urlpatterns = [
     path('<int:id>/delete/', views.delete_job, name='jobs.delete'),
     path('<int:id>/', views.show, name='jobs.show'),
     path('my-applications/', views.my_applications, name='jobs.my_applications'),
-
+    path('report/job/<int:id>/', views.report_job, name='jobs.report_job'),
+    
     # Shopping cart
     path('cart/', views.cart, name='jobs.cart'),
     path('cart/add/<int:id>/', views.addCart, name='jobs.addCart'),
@@ -37,6 +38,12 @@ urlpatterns = [
         '<int:id>/applicants/<int:application_id>/',
         views.applicant_detail,
         name='jobs.applicant_detail'
+    ),
+    # Report users
+    path(
+        'report/user/<str:username>/',
+        views.report_user,
+        name='jobs.report_user'
     ),
     path('<int:id>/apply/', views.apply, name='jobs.apply'),
 

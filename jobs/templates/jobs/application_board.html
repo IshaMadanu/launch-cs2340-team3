@@ -1,16 +1,41 @@
 
 {% extends 'base.html' %}
-
 {% block content %}
 
 <div class="application-board-page">
-
     <div class="application-board-container">
 
         <!-- HEADER -->
         <div class="application-board-header">
-            <h1>{{ page_title }}</h1>
-            <p>{{ page_description }}</p>
+
+            <div>
+                <h1>
+                    Tracking your
+                    <span class="application-title-accent">trajectory</span>
+                </h1>
+                <p>{{ page_description }}</p>
+            </div>
+
+            <!-- RECRUITER ROLE FILTER -->
+            {% if can_manage %}
+            <div class="application-role-filter">
+                <label for="pipeline-job">Role:</label>
+
+                <select id="pipeline-job"
+                        onchange="window.location.href=this.value">
+
+                    {% for job in recruiter_jobs %}
+                    <option
+                        value="{% url 'jobs.pipeline' job.id %}"
+                        {% if job.id == selected_job.id %}selected{% endif %}>
+                        {{ job.title }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+            </div>
+            {% endif %}
+
         </div>
 
         <!-- KANBAN BOARD -->
@@ -28,37 +53,140 @@
 
                 <div class="application-card">
 
-                    <!-- JOB HEADER -->
+                    {% if can_manage %}
+
+                    <!-- RECRUITER: APPLICANT DETAILS -->
+                    <div class="application-card-header">
+                        <div class="application-candidate-avatar"
+                            style="width:43px; height:43px; min-width:43px;
+                                    flex:0 0 43px; border-radius:50%;
+                                    overflow:hidden;">
+
+                            {% if application.applicant_profile.profile_picture %}
+                                <img
+                                    src="{{ application.applicant_profile.profile_picture.url }}"
+                                    alt="Applicant profile picture"
+                                    width="43"
+                                    height="43"
+                                    style="width:43px !important;
+                                        height:43px !important;
+                                        max-width:43px !important;
+                                        max-height:43px !important;
+                                        object-fit:cover;
+                                        border-radius:50%;
+                                        display:block;"
+                                >
+                            {% else %}
+                                <i class="fa-solid fa-user"></i>
+                            {% endif %}
+
+                        </div>
+                        <div class="application-card-title">
+
+                            <a
+                                class="application-candidate-name"
+                                href="{% url 'jobs.applicant_detail' application.job.id application.id %}">
+                                {% if application.applicant_profile.name_visible %}
+                                    {% if application.applicant_profile.first_name or application.applicant_profile.last_name %}
+                                        {{ application.applicant_profile.first_name }}
+                                        {{ application.applicant_profile.last_name }}
+                                    {% else %}
+                                        {{ application.user.username }}
+                                    {% endif %}
+                                {% else %}
+                                    {{ application.user.username }}
+                                {% endif %}
+                            </a>
+
+                            <div class="application-candidate-headline">
+                                {{ application.applicant_profile.headline|truncatechars:95 }}
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- EDUCATION -->
+                    {% if application.first_education %}
+                    <div class="application-card-details">
+                        <span class="figma-meta">
+                            {{ application.first_education.institution }}
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    <!-- LOCATION -->
+                    {% if application.applicant_profile.location %}
+                    <div class="application-card-details">
+                        <span class="figma-meta">
+                            <i class="fa-solid fa-location-dot"></i>
+                            {{ application.applicant_profile.location }}
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    <!-- APPLICANT SKILLS -->
+                    <div class="application-card-skills">
+
+                        {% for skill in application.skills_list %}
+                        <span class="figma-skill">
+                            {{ skill.name }}
+                        </span>
+                        {% endfor %}
+
+                    </div>
+
+                    <!-- CHANGE APPLICATION STATUS -->
+                    {% if application.status != 'closed' %}
+
+                    <div class="application-card-actions">
+
+                        <form method="POST"
+                              action="{% url 'jobs.update_status' application.id %}">
+
+                            {% csrf_token %}
+
+                            {% if application.status != 'offer' %}
+                            <button type="submit"
+                                    name="action"
+                                    value="next"
+                                    class="figma-view-btn">
+                                Move to next stage
+                            </button>
+                            {% endif %}
+
+                            <button type="submit"
+                                    name="action"
+                                    value="closed"
+                                    class="application-secondary-btn">
+                                Move to closed
+                            </button>
+
+                        </form>
+                    </div>
+
+                    {% endif %}
+
+                    {% else %}
+
+                    <!-- JOB SEEKER: JOB DETAILS -->
                     <div class="application-card-header">
 
                         {% if application.job.image %}
                         <img
                             src="{{ application.job.image.url }}"
-                            alt="Job logo"
                             class="application-logo"
-                        >
+                            alt="{{ application.job.title }}">
                         {% endif %}
 
                         <div class="application-card-title">
-
-                            {% if can_manage %}
-                                <span>
-                                    {{ application.user.username }}
-                                </span>
-                            {% else %}
-                                <span>
-                                    {{ application.job.recruiter.username }}
-                                </span>
-                            {% endif %}
-
+                            <span>
+                                {{ application.job.recruiter.username }}
+                            </span>
                             <h3>{{ application.job.title }}</h3>
-
                         </div>
                     </div>
 
-                    <!-- JOB DETAILS -->
                     <div class="application-card-details">
-
                         <span class="figma-meta">
                             ${{ application.job.salary }}
                         </span>
@@ -71,64 +199,24 @@
                         <span class="figma-meta">
                             {{ application.job.get_work_type_display }}
                         </span>
-
                     </div>
 
-                    <!-- SKILLS -->
                     <div class="application-card-skills">
-
                         {% for skill in application.skills_list %}
-                            <span class="figma-skill">
-                                {{ skill }}
-                            </span>
+                        <span class="figma-skill">
+                            {{ skill }}
+                        </span>
                         {% endfor %}
-
                     </div>
 
-                    <!-- BUTTONS -->
                     <div class="application-card-actions">
-
-                        {% if can_manage %}
-
-                            {% if application.status != 'closed' %}
-
-                            <form method="POST"
-                                  action="{% url 'jobs.update_status' application.id %}">
-                                {% csrf_token %}
-
-                                {% if application.status != 'offer' %}
-                                    <button
-                                        type="submit"
-                                        name="action"
-                                        value="next"
-                                        class="figma-view-btn">
-                                        Move to next stage
-                                    </button>
-                                {% endif %}
-
-                                <button
-                                    type="submit"
-                                    name="action"
-                                    value="closed"
-                                    class="application-secondary-btn">
-                                    Move to closed
-                                </button>
-
-                            </form>
-
-                            {% endif %}
-
-                        {% else %}
-
-                            <a
-                                href="{% url 'jobs.show' application.job.id %}"
-                                class="figma-view-btn">
-                                View Job
-                            </a>
-
-                        {% endif %}
-
+                        <a href="{% url 'jobs.show' application.job.id %}"
+                           class="figma-view-btn">
+                            View Job
+                        </a>
                     </div>
+
+                    {% endif %}
 
                 </div>
 
@@ -141,7 +229,6 @@
         </div>
 
     </div>
-
 </div>
 
 {% endblock content %}
