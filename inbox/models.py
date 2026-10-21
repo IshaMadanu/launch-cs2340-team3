@@ -28,7 +28,7 @@ class Conversation(models.Model):
     def __str__(self):
         return f"{self.person_one} <-> {self.person_two}"
     
-    def other_participant(self, user):
+    def message_reciever(self, user):
         if (user.pk == self.person_two_id):
             return self.person_one
         else:

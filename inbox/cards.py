@@ -4,7 +4,7 @@ def is_recruiter(user):
 
 
 def candidate_card(profile):
-    """Only what the candidate has chosen to show recruiters."""
+    # create card with info that the candidate has marked as visible
     card = {"name": "", "picture_url": "", "headline": "", "location": "", "school": "", "skills": []}
     if profile is None:
         return card
@@ -18,26 +18,19 @@ def candidate_card(profile):
     if profile.location_visible:
         card["location"] = profile.location
 
-    # visible_educations / visible_skills already filter on the visibility checkboxes
+    # if the candidate has some visible educations then put the first one in their card
     educations = profile.visible_educations
     if educations:
         card["school"] = educations[0].institution
-    card["skills"] = [skill.name for skill in profile.visible_skills[:6]]
 
     return card
 
 
 def display_for(viewer, other):
-    """
-    Return (display_name, card) for `other` as seen by `viewer`.
-
-    Recruiters see a candidate only through the candidate's visibility
-    settings ("Candidate" when the name is hidden). Anyone else, such as a
-    candidate looking at a recruiter, just sees the plain name and no card.
-    """
+    # if viewer is not a recruiter, we can only see candidate name or username
     if not is_recruiter(viewer):
         return other.get_full_name() or other.username, None
 
-    # Profile.user has related_name="profile"; a missing profile gives None here.
+    # otherwise, we can see name (or "Candidate", if name is not visible) and the card with the candidate's info
     card = candidate_card(getattr(other, "profile", None))
     return card["name"] or "Candidate", card

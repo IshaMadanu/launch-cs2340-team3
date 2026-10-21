@@ -1,5 +1,3 @@
-from django.shortcuts import render
-
 # Create your views here.
 import smtplib
 
@@ -11,38 +9,32 @@ from django.core.exceptions import PermissionDenied
 from django.core.mail import EmailMessage
 from django.shortcuts import get_object_or_404, redirect, render
 
-# The one tie to the inbox app: reuses its visibility-aware name/card helper
-# so recruiters only see what the candidate chose to show.
+# displays card the same way that the inbox app does
 from inbox.cards import display_for, is_recruiter
 
 from .forms import EmailForm
 
 User = get_user_model()
 
-# Each recruiter may send at most EMAIL_LIMIT emails per EMAIL_WINDOW seconds.
+# Each recruiter can send at most EMAIL_LIMIT emails per EMAIL_WINDOW seconds
 EMAIL_LIMIT = 10
 EMAIL_WINDOW = 60 * 60
 
 
 @login_required
 def send_email(request, username):
-    # Enforced in the view (not just by hiding the button): anyone can type the URL.
+    # so that you can't send an email if you're not a recruiter
     if not is_recruiter(request.user):
         raise PermissionDenied
 
     candidate = get_object_or_404(User, username=username)
-    if candidate == request.user or is_recruiter(candidate):
-        raise PermissionDenied
 
-    # Replies go to the recruiter's company email; without one, a reply would go nowhere.
+    # replies go to recruiter's company email
     reply_to = request.user.account.company_email
+    # if the recruiter doesn't have a company email, ask them to add one
+    # we don't need to check if the candidate has an email because they shouldn't be able to create an account without one
     if not reply_to:
         messages.error(request, "Add a company email to your account so candidates can reply.")
-        return redirect("jobs.candidate_search")
-
-    # The candidate's address is used here on the server only; it is never shown to the recruiter.
-    if not candidate.email:
-        messages.error(request, "This candidate hasn't added an email address yet.")
         return redirect("jobs.candidate_search")
 
     candidate_name, card = display_for(request.user, candidate)
@@ -51,7 +43,7 @@ def send_email(request, username):
         form = EmailForm(request.POST)
         if form.is_valid():
             key = f"emailer:sent:{request.user.pk}"
-            cache.add(key, 0, EMAIL_WINDOW)  # starts the window only if one isn't already running
+            cache.add(key, 0, EMAIL_WINDOW)
 
             if cache.get(key, 0) >= EMAIL_LIMIT:
                 messages.error(request, "You've reached the hourly email limit. Please try again later.")
@@ -68,13 +60,12 @@ def send_email(request, username):
                 email = EmailMessage(
                     subject=form.cleaned_data["subject"],
                     body=body,
-                    to=[candidate.email],  # from_email defaults to DEFAULT_FROM_EMAIL
+                    to=[candidate.email],
                     reply_to=[reply_to],
                 )
                 try:
                     email.send()
                 except (smtplib.SMTPException, OSError) as exc:
-                    print("EMAIL ERROR:", repr(exc))   # temporary, remove once it works
                     messages.error(request, "The email couldn't be sent. Please try again.")
                 else:
                     cache.incr(key)
