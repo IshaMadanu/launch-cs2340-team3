@@ -76,33 +76,22 @@
       }
 
       async function geocodeAddress(address) {
-        const apiKey = "{{ google_maps_api_key|escapejs }}";
-        const url =
-          "https://geocode.googleapis.com/v4/geocode/address/" +
-          encodeURIComponent(address) +
-          "?key=" + encodeURIComponent(apiKey);
+        const response = await fetch(
+          "{% url 'jobs.geocode' %}?q=" + encodeURIComponent(address)
+        );
 
-        const response = await fetch(url);
+        if (response.status === 404) {
+          return null;
+        }
 
         if (!response.ok) {
-          const details = await response.text();
-          console.error(
-            "Google Geocoding error:",
-            response.status,
-            details
-          );
+          console.error("Geocode error:", response.status, await response.text());
           throw new Error("Address lookup failed: " + response.status);
         }
 
         const data = await response.json();
-        const result = data.results?.[0];
-
-        if (!result?.location) {
-          return null;
-        }
-
-        const lat = Number(result.location.latitude);
-        const lng = Number(result.location.longitude);
+        const lat = Number(data.lat);
+        const lng = Number(data.lng);
 
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
           return null;
@@ -110,6 +99,8 @@
 
         return { lat, lng };
       }
+
+      ///////////////////////
 
       function moveToLocation(pos) {
         userPosition = pos;

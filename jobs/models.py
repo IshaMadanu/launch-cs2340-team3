@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from launch.geocoding import geocode_address
 
 
 # Create your models here.
@@ -9,7 +10,6 @@ class Job(models.Model):
         on_delete=models.CASCADE,
         related_name="jobs"
     )
-
 
     id = models.AutoField(primary_key=True)
     title = models.CharField(max_length=255)
@@ -23,9 +23,9 @@ class Job(models.Model):
     longitude = models.FloatField(null=True, blank=True)
 
     WORK_TYPE_CHOICES = [
-    ('remote', 'Remote'),
-    ('onsite', 'On-site'),
-    ('hybrid', 'Hybrid'),
+        ('remote', 'Remote'),
+        ('onsite', 'On-site'),
+        ('hybrid', 'Hybrid'),
     ]
 
     work_type = models.CharField(
@@ -35,6 +35,26 @@ class Job(models.Model):
     )
 
     visa_sponsorship = models.BooleanField(default=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._location_snapshot = self.__dict__.get("location")
+
+    def save(self, *args, **kwargs):
+        location = (self.location or "").strip()
+        changed = location != (self._location_snapshot or "").strip()
+        missing = self.latitude is None or self.longitude is None
+
+        if location and (missing or changed):
+            coords = geocode_address(location)
+            if coords:
+                self.latitude, self.longitude = coords
+                uf = kwargs.get("update_fields")
+                if uf is not None:
+                    kwargs["update_fields"] = set(uf) | {"latitude", "longitude"}
+
+        super().save(*args, **kwargs)
+        self._location_snapshot = self.location
 
     def __str__(self):
         return str(self.id) + ' - ' + self.title

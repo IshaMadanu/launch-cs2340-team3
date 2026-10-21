@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from launch.geocoding import geocode_address
 
 # Create your models here.
 
@@ -44,10 +45,36 @@ class Profile(models.Model):
     # location, visibility
     location = models.CharField(max_length=200, blank=True)
     location_visible = models.BooleanField(default=True)
+
+    # geocoded coordinates (filled automatically from location)
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
   
     # date created and updated
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._location_snapshot = self.__dict__.get("location")
+
+    def save(self, *args, **kwargs):
+        location = (self.location or "").strip()
+        changed = location != (self._location_snapshot or "").strip()
+        missing = self.latitude is None or self.longitude is None
+
+        if changed or (location and missing):
+            if location:
+                coords = geocode_address(location)
+                self.latitude, self.longitude = coords if coords else (None, None)
+            else:
+                self.latitude = self.longitude = None
+            uf = kwargs.get("update_fields")
+            if uf is not None:
+                kwargs["update_fields"] = set(uf) | {"latitude", "longitude"}
+
+        super().save(*args, **kwargs)
+        self._location_snapshot = self.location
  
     # uses first and last name to create a full name
     @property
@@ -76,7 +103,6 @@ class Profile(models.Model):
 
     def __str__(self):
         return self.full_name or self.user.username
- 
  
 class Education(models.Model):
     profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="educations")

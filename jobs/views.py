@@ -14,6 +14,9 @@ from django.contrib import messages
 from django.db.models import Q
 from accounts.models import Profile
 from django.conf import settings
+from django.http import JsonResponse
+from launch.geocoding import geocode_address
+from django.core.cache import cache
 
 # Create your views here.
 
@@ -573,7 +576,19 @@ def candidate_search_legacy(request):
         },
     )
 
+
+@login_required
 def job_map(request):
+    # fill any job missing coords (Job.save geocodes it)
+    missing = (
+        Job.objects
+        .filter(Q(latitude__isnull=True) | Q(longitude__isnull=True))
+        .exclude(location='')
+        .exclude(work_type='remote')[:25]
+    )
+    for job in missing:
+        job.save(update_fields=['latitude', 'longitude'])
+
     jobs = (
         Job.objects
         .exclude(latitude__isnull=True)
@@ -598,6 +613,32 @@ def job_map(request):
         'jobs_data': jobs_data,
         'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
     })
+
+
+@login_required
+def geocode_lookup(request):
+    """Server-side address -> lat/lng for the map's address box (login + rate limited)."""
+    # max 30 lookups per user per minute
+    rate_key = f"geocode_rate:{request.user.id}"
+    cache.add(rate_key, 0, 60)
+    try:
+        count = cache.incr(rate_key)
+    except ValueError:
+        count = 1
+    if count > 30:
+        return JsonResponse({'error': 'Too many lookups, try again in a minute'}, status=429)
+
+    q = request.GET.get('q', '').strip()[:200]
+    if not q:
+        return JsonResponse({'error': 'Missing address'}, status=400)
+
+    coords = geocode_address(q)
+    if not coords:
+        return JsonResponse({'error': 'Not found'}, status=404)
+
+    return JsonResponse({'lat': coords[0], 'lng': coords[1]})
+
+######################
 
 CARD_PREFETCH = ("skills", "educations")
 
@@ -686,47 +727,68 @@ def notifications(request):
         "saved_searches": request.user.saved_searches.all(),
     })
 
-
 @recruiter_required
 def candidate_map(request):
     applications = (
         Application.objects
         .filter(job__recruiter=request.user)
-        .select_related('user', 'user__profile')
+        .select_related('user', 'user__profile', 'job')
         .order_by('user_id')
     )
 
     candidates = {}
+    skipped = set()
+
     for application in applications:
         user = application.user
-
-        if user.id in candidates:
+        if user.id in skipped:
             continue
 
-        profile = getattr(user, 'profile', None)
-        if not profile:
-            continue
+        entry = candidates.get(user.id)
 
-        if not profile.location_visible or not profile.location.strip():
-            continue
+        if entry is None:
+            profile = getattr(user, 'profile', None)
 
-        full_name = (
-            f"{profile.first_name} {profile.last_name}".strip()
-            if profile.name_visible
-            else "Applicant"
-        )
+            if (
+                not profile
+                or not profile.location_visible
+                or not profile.location.strip()
+            ):
+                skipped.add(user.id)
+                continue
 
-        candidates[user.id] = {
-            'id': user.id,
-            'name': full_name or 'Applicant',
-            'location': profile.location.strip(),
-        }
+            if profile.latitude is None or profile.longitude is None:
+                profile.save(update_fields=['latitude', 'longitude'])
+
+            if profile.latitude is None or profile.longitude is None:
+                skipped.add(user.id)
+                continue
+
+            full_name = (
+                f"{profile.first_name} {profile.last_name}".strip()
+                if profile.name_visible
+                else "Applicant"
+            )
+
+            entry = {
+                'id': user.id,
+                'name': full_name or 'Applicant',
+                'location': profile.location.strip(),
+                'lat': profile.latitude,
+                'lng': profile.longitude,
+                'jobs': [],
+            }
+            candidates[user.id] = entry
+
+        if application.job.title not in entry['jobs']:
+            entry['jobs'].append(application.job.title)
 
     return render(request, 'jobs/candidate_map.html', {
         'candidates_data': list(candidates.values()),
         'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
     })
-
+    
+###########
 
 @login_required
 @require_POST

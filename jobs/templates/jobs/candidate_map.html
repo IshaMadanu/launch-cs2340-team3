@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block content %}
 <div class="map-page candidate-map-page">
@@ -13,7 +14,7 @@
   <div class="candidate-map-content">
     <div class="candidate-map-summary">
       <span id="applicant-count">Loading applicant locations...</span>
-      <p>Each marker represents an applicant. Nearby markers cluster together.</p>
+      <p>Applicants shown as markers. (Nearby applicant profiles cluster together - to uncluster, click on the circle or zoom in.)</p>
     </div>
 
     <div id="candidate-map" role="region" aria-label="Map showing applicant locations"></div>
@@ -30,7 +31,6 @@
     color: #fff;
   }
 
-  /* Reuse the candidate map's existing .job-search heading styles. */
   .candidate-map-page .job-search {
     background: none;
     padding-bottom: 0;
@@ -77,6 +77,9 @@
     color: #e7e5f5;
   }
 
+  .applicant-popup { color: #222; }
+  .applicant-popup p { margin: 4px 0 0; }
+
   @media (max-width: 768px) {
     .candidate-map-page .job-search > .container,
     .candidate-map-content {
@@ -90,19 +93,42 @@
   }
 </style>
 
+<script src="{% static 'js/markerclusterer.min.js' %}"></script>
+
 <script>
   const candidates = JSON.parse(
     document.getElementById('candidates-data').textContent
   );
 
-  const countElement = document.getElementById('applicant-count');
-  const messageElement = document.getElementById('map-message');
+  function buildApplicantPopup(candidate) {
+    const box = document.createElement('div');
+    box.className = 'applicant-popup';
 
-  async function initCandidateMap() {
+    const name = document.createElement('strong');
+    name.textContent = candidate.name;
+    box.appendChild(name);
+
+    const loc = document.createElement('p');
+    loc.textContent = candidate.location;
+    box.appendChild(loc);
+
+    if (candidate.jobs && candidate.jobs.length) {
+      const jobs = document.createElement('p');
+      jobs.textContent = 'Applied to: ' + candidate.jobs.join(', ');
+      box.appendChild(jobs);
+    }
+
+    return box;
+  }
+
+  function initCandidateMap() {
+    const countElement = document.getElementById('applicant-count');
+    const messageElement = document.getElementById('map-message');
+
     const map = new google.maps.Map(
       document.getElementById('candidate-map'),
       {
-        center: { lat: 33.7756, lng: -84.3963 },
+        center: { lat: 39.5, lng: -98.35 },
         zoom: 4,
         mapTypeControl: false,
         streetViewControl: false,
@@ -113,102 +139,45 @@
     if (!candidates.length) {
       countElement.textContent = '0 applicants to display';
       messageElement.textContent =
-        'No applicants with visible profile locations are available to map yet.';
+        'No applicants with visible, mappable profile locations yet.';
       return;
     }
 
-    const geocoder = new google.maps.Geocoder();
     const bounds = new google.maps.LatLngBounds();
-    const markers = [];
-    let completed = 0;
-    let failed = 0;
+    const infoWindow = new google.maps.InfoWindow();
 
-    countElement.textContent =
-      `${candidates.length} applicant${candidates.length === 1 ? '' : 's'} found`;
+    const markers = candidates.map((candidate) => {
+      const position = { lat: Number(candidate.lat), lng: Number(candidate.lng) };
 
-    for (const candidate of candidates) {
-      try {
-        const response = await geocoder.geocode({
-          address: candidate.location
-        });
+      const marker = new google.maps.Marker({
+        position,
+        title: candidate.name
+      });
 
-        if (response.results && response.results.length > 0) {
-          const position = response.results[0].geometry.location;
+      marker.addListener('click', () => {
+        infoWindow.setContent(buildApplicantPopup(candidate));
+        infoWindow.open({ map, anchor: marker });
+      });
 
-          const marker = new google.maps.Marker({
-            map,
-            position,
-            title: candidate.name
-          });
+      bounds.extend(position);
+      return marker;
+    });
 
-          const content = document.createElement('div');
-          const name = document.createElement('strong');
-          name.textContent = candidate.name;
-
-          const location = document.createElement('p');
-          location.textContent = candidate.location;
-          location.style.margin = '5px 0 0';
-
-          content.append(name, location);
-
-          const infoWindow = new google.maps.InfoWindow({
-            content
-          });
-
-          marker.addListener('click', () => {
-            infoWindow.open({ map, anchor: marker });
-          });
-
-          markers.push(marker);
-          bounds.extend(position);
-        } else {
-          failed++;
-        }
-      } catch (error) {
-        failed++;
-      }
-
-      completed++;
-      countElement.textContent =
-        `Mapping applicants: ${completed} of ${candidates.length}`;
-    }
-
-    if (markers.length) {
-      const script = document.createElement('script');
-      script.src =
-        'https://unpkg.com/@googlemaps/markerclusterer/dist/index.min.js';
-
-      script.onload = () => {
-        if (window.markerClusterer) {
-          new markerClusterer.MarkerClusterer({ map, markers });
-        }
-
-        map.fitBounds(bounds);
-
-        if (markers.length === 1) {
-          map.setZoom(10);
-        }
-      };
-
-      script.onerror = () => {
-        map.fitBounds(bounds);
-        messageElement.textContent =
-          'Clustering could not load, so individual markers are shown.';
-      };
-
-      document.head.appendChild(script);
+    if (window.markerClusterer && markerClusterer.MarkerClusterer) {
+      new markerClusterer.MarkerClusterer({ map, markers });
     } else {
+      markers.forEach((m) => m.setMap(map));
       messageElement.textContent =
-        'We could not map these locations. Check that applicant profiles contain recognizable city or region names.';
+        'Clustering could not load, so individual markers are shown.';
     }
+
+    map.fitBounds(bounds);
+    google.maps.event.addListenerOnce(map, 'idle', () => {
+      if (map.getZoom() > 12) map.setZoom(12);
+    });
 
     countElement.textContent =
-      `${markers.length} of ${candidates.length} applicant locations mapped`;
-
-    if (failed > 0) {
-      messageElement.textContent =
-        `${failed} location${failed === 1 ? '' : 's'} could not be mapped.`;
-    }
+      `${markers.length} applicant${markers.length === 1 ? '' : 's'} mapped`;
   }
 </script>
 
