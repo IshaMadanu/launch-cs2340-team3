@@ -29,17 +29,21 @@
 
         {# Education #}
         <h2 class="profile-section-title">Education</h2>
+        <p>Add at least one school. Use the button below to add optional additional schools.</p>
         {{ edu_formset.management_form }}
+        {{ edu_formset.non_form_errors }}
         <div id="edu-formset-rows">
           {% for f in edu_formset %}
             <div class="formset-row">
               {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <span hidden>{{ f.DELETE }}</span>
               <div class="d-flex gap-3 align-items-end mb-2">
                 <div class="flex-fill form-field">{{ f.institution.label_tag }}{{ f.institution }}{{ f.institution.errors }}</div>
                 <div class="flex-fill form-field">{{ f.dates.label_tag }}{{ f.dates }}{{ f.dates.errors }}</div>
                 <div class="profile-vis"><small>Visibility</small>{{ f.visible }}</div>
               </div>
               <div class="form-field">{{ f.notes.label_tag }}{{ f.notes }}{{ f.notes.errors }}</div>
+              <button type="button" class="profile-remove-btn" data-remove>Remove school</button>
             </div>
           {% endfor %}
         </div>
@@ -48,12 +52,14 @@
           <div class="formset-row">
             {% with f=edu_formset.empty_form %}
               {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <span hidden>{{ f.DELETE }}</span>
               <div class="d-flex gap-3 align-items-end mb-2">
                 <div class="flex-fill form-field">{{ f.institution.label_tag }}{{ f.institution }}</div>
                 <div class="flex-fill form-field">{{ f.dates.label_tag }}{{ f.dates }}</div>
                 <div class="profile-vis"><small>Visibility</small>{{ f.visible }}</div>
               </div>
               <div class="form-field">{{ f.notes.label_tag }}{{ f.notes }}</div>
+              <button type="button" class="profile-remove-btn" data-remove>Remove school</button>
             {% endwith %}
           </div>
         </template>
@@ -65,6 +71,7 @@
           {% for f in work_formset %}
             <div class="formset-row">
               {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <span hidden>{{ f.DELETE }}</span>
               <div class="d-flex gap-3 align-items-end mb-2">
                 <div class="flex-fill form-field">{{ f.title.label_tag }}{{ f.title }}{{ f.title.errors }}</div>
                 <div class="flex-fill form-field">{{ f.dates.label_tag }}{{ f.dates }}{{ f.dates.errors }}</div>
@@ -72,6 +79,7 @@
               </div>
               {# company is a model field but isn't in the mockup, so it isn't rendered #}
               <div class="form-field">{{ f.description.label_tag }}{{ f.description }}{{ f.description.errors }}</div>
+              <button type="button" class="profile-remove-btn" data-remove>Remove experience</button>
             </div>
           {% endfor %}
         </div>
@@ -80,12 +88,14 @@
           <div class="formset-row">
             {% with f=work_formset.empty_form %}
               {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <span hidden>{{ f.DELETE }}</span>
               <div class="d-flex gap-3 align-items-end mb-2">
                 <div class="flex-fill form-field">{{ f.title.label_tag }}{{ f.title }}</div>
                 <div class="flex-fill form-field">{{ f.dates.label_tag }}{{ f.dates }}</div>
                 <div class="profile-vis"><small>Visibility</small>{{ f.visible }}</div>
               </div>
               <div class="form-field">{{ f.description.label_tag }}{{ f.description }}</div>
+              <button type="button" class="profile-remove-btn" data-remove>Remove experience</button>
             {% endwith %}
           </div>
         </template>
@@ -97,11 +107,13 @@
           {% for f in project_formset %}
             <div class="formset-row">
               {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <span hidden>{{ f.DELETE }}</span>
               <div class="d-flex gap-3 align-items-end mb-2">
                 <div class="flex-fill form-field">{{ f.name.label_tag }}{{ f.name }}{{ f.name.errors }}</div>
                 <div class="profile-vis"><small>Visibility</small>{{ f.visible }}</div>
               </div>
               <div class="form-field">{{ f.description.label_tag }}{{ f.description }}{{ f.description.errors }}</div>
+              <button type="button" class="profile-remove-btn" data-remove>Remove project</button>
             </div>
           {% endfor %}
         </div>
@@ -110,11 +122,13 @@
           <div class="formset-row">
             {% with f=project_formset.empty_form %}
               {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <span hidden>{{ f.DELETE }}</span>
               <div class="d-flex gap-3 align-items-end mb-2">
                 <div class="flex-fill form-field">{{ f.name.label_tag }}{{ f.name }}</div>
                 <div class="profile-vis"><small>Visibility</small>{{ f.visible }}</div>
               </div>
               <div class="form-field">{{ f.description.label_tag }}{{ f.description }}</div>
+              <button type="button" class="profile-remove-btn" data-remove>Remove project</button>
             {% endwith %}
           </div>
         </template>
@@ -126,8 +140,10 @@
           {% for f in skill_formset %}
             <div class="formset-row m-0 d-flex align-items-center gap-2">
               {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <span hidden>{{ f.DELETE }}</span>
               <div class="form-field">{{ f.name }}{{ f.name.errors }}</div>
               <div class="profile-vis">{{ f.skills_visible }}</div>
+              <button type="button" class="profile-remove-btn" data-remove>Remove</button>
             </div>
           {% endfor %}
         </div>
@@ -135,8 +151,10 @@
         <template id="skill-empty-form">
           <div class="formset-row m-0 d-flex align-items-center gap-2">
             {% for h in skill_formset.empty_form.hidden_fields %}{{ h }}{% endfor %}
+            <span hidden>{{ skill_formset.empty_form.DELETE }}</span>
             <div class="form-field">{{ skill_formset.empty_form.name }}</div>
             <div class="profile-vis">{{ skill_formset.empty_form.skills_visible }}</div>
+            <button type="button" class="profile-remove-btn" data-remove>Remove</button>
           </div>
         </template>
 
@@ -180,8 +198,10 @@
           {% for f in link_formset %}
             <div class="formset-row d-flex gap-3 align-items-center">
               {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+              <span hidden>{{ f.DELETE }}</span>
               <div class="flex-fill form-field">{{ f.url }}{{ f.url.errors }}</div>
               <div class="profile-vis">{{ f.visible }}</div>
+              <button type="button" class="profile-remove-btn" data-remove>Remove link</button>
             </div>
           {% endfor %}
         </div>
@@ -189,8 +209,10 @@
         <template id="link-empty-form">
           <div class="formset-row d-flex gap-3 align-items-center">
             {% for h in link_formset.empty_form.hidden_fields %}{{ h }}{% endfor %}
+            <span hidden>{{ link_formset.empty_form.DELETE }}</span>
             <div class="flex-fill form-field">{{ link_formset.empty_form.url }}</div>
             <div class="profile-vis">{{ link_formset.empty_form.visible }}</div>
+            <button type="button" class="profile-remove-btn" data-remove>Remove link</button>
           </div>
         </template>
 
@@ -215,6 +237,22 @@
       document.getElementById(prefix + '-formset-rows').insertAdjacentHTML('beforeend', html);
       total.value = index + 1;
     });
+  });
+
+  document.addEventListener('click', function (event) {
+    const target = event.target instanceof Element ? event.target : null;
+    const removeButton = target && target.closest('[data-remove]');
+    if (!removeButton) return;
+
+    const row = removeButton.closest('.formset-row');
+    const deleteField = row.querySelector('input[name$="-DELETE"]');
+    if (!deleteField) return;
+
+    deleteField.checked = true;
+    row.querySelectorAll('input:not([type="hidden"]), select, textarea, button').forEach(function (field) {
+      if (field !== deleteField) field.disabled = true;
+    });
+    row.hidden = true;
   });
 </script>
 {% endblock %}

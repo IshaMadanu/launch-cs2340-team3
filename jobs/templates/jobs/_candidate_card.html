@@ -23,7 +23,7 @@
     <a href="{% url 'detail_public' profile.user.username %}"
        style="flex:1; text-align:center; background:#5B21B6; color:#fff; padding:10px; border-radius:8px; font-weight:600; text-decoration:none;">View Profile</a>
     {% if profile.user.email %}
-      <a href="mailto:{{ profile.user.email }}"
+      <a href="{% url 'emailer:send' profile.user.username %}"
          style="flex:1; text-align:center; border:1px solid #ddd; color:#333; padding:10px; border-radius:8px; text-decoration:none;">Email</a>
     {% endif %}
   </div>

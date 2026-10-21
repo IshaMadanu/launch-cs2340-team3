@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
-<div style="max-width:1100px; margin:0 auto; padding:24px;">
+<div class="map-page notifications-page">
+  <main class="notifications-container">
   <h1>Notifications</h1>
 
   <div style="background:#eef2ff; border-radius:16px; padding:20px; margin-bottom:32px;">
@@ -10,24 +11,34 @@
           {% if not n.is_read %}<span class="badge bg-danger">New</span>{% endif %}
           RECOMMENDED PROFILE FOR SEARCH: “{{ n.saved_search.query }}”
         </div>
-        {% include "jobs/_candidate_card.html" with profile=n.profile %}
+        <div class="notification-profile-card">
+          {% include "jobs/_candidate_card.html" with profile=n.profile %}
+        </div>
       </div>
     {% empty %}
       <p>No notifications yet. Save a search on your <a href="{% url 'jobs.dashboard' %}">dashboard</a> to get notified about new matches.</p>
     {% endfor %}
   </div>
 
-  <h2>Your saved searches</h2>
-  {% for s in saved_searches %}
-    <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
-      <a href="{% url 'jobs.dashboard' %}?q={{ s.query|urlencode }}" style="font-weight:600;">{{ s.query }}</a>
-      <form method="post" action="{% url 'jobs.delete_search' s.id %}">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
-      </form>
+  <section class="saved-searches-section">
+    <div class="job-board-section-heading">
+      <h2>Your saved searches</h2>
+      <span>{{ saved_searches|length }} saved</span>
     </div>
-  {% empty %}
-    <p>None saved yet.</p>
-  {% endfor %}
+    <div class="saved-searches-list">
+      {% for s in saved_searches %}
+        <div class="saved-search-row">
+          <a class="saved-search-query" href="{% url 'jobs.dashboard' %}?q={{ s.query|urlencode }}">{{ s.query }}</a>
+          <form method="post" action="{% url 'jobs.delete_search' s.id %}">
+            {% csrf_token %}
+            <button type="submit" class="job-board-action job-board-action-secondary">Remove</button>
+          </form>
+        </div>
+      {% empty %}
+        <p class="job-board-empty">No saved searches yet. Save one from your <a href="{% url 'jobs.dashboard' %}">dashboard</a>.</p>
+      {% endfor %}
+    </div>
+  </section>
+  </main>
 </div>
 {% endblock %}

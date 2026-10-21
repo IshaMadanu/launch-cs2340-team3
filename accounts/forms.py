@@ -112,7 +112,7 @@ WorkExperienceFormSet = inlineformset_factory(
     WorkExperience,
     form=WorkExperienceForm,
     extra=1,
-    can_delete=False
+    can_delete=True
 )
  
 EducationFormSet = inlineformset_factory(
@@ -120,7 +120,9 @@ EducationFormSet = inlineformset_factory(
     Education,
     form=EducationForm,
     extra=1,
-    can_delete=False
+    min_num=1,
+    validate_min=True,
+    can_delete=True
 )
  
 SkillFormSet = inlineformset_factory(
@@ -128,7 +130,7 @@ SkillFormSet = inlineformset_factory(
     Skill,
     form=SkillForm,
     extra=1,
-    can_delete=False
+    can_delete=True
 )
  
 LinkFormSet = inlineformset_factory(
@@ -136,7 +138,7 @@ LinkFormSet = inlineformset_factory(
     Link,
     form=LinkForm,
     extra=1,
-    can_delete=False
+    can_delete=True
 )
 
 ProjectFormSet = inlineformset_factory(
@@ -144,5 +146,5 @@ ProjectFormSet = inlineformset_factory(
     Project,
     form=ProjectForm,
     extra=1,
-    can_delete=False
+    can_delete=True
 )
