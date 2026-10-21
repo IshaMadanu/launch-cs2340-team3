@@ -52,9 +52,6 @@
             <a class="nav-link{% if request.resolver_match.view_name == 'jobs.candidate_map' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.candidate_map' %}aria-current="page"{% endif %} href="{% url 'jobs.candidate_map' %}">
                 Map
             </a>
-            <a class="nav-link{% if request.resolver_match.view_name == 'jobs.index' or request.resolver_match.view_name == 'jobs.show' or request.resolver_match.view_name == 'jobs.apply' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.index' or request.resolver_match.view_name == 'jobs.show' or request.resolver_match.view_name == 'jobs.apply' %}aria-current="page"{% endif %} href="{% url 'jobs.index' %}">
-                Job Board
-            </a>
             <a class="nav-link{% if request.resolver_match.view_name == 'jobs.recruiter' or request.resolver_match.view_name == 'jobs.edit' or request.resolver_match.view_name == 'jobs.delete' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.recruiter' or request.resolver_match.view_name == 'jobs.edit' or request.resolver_match.view_name == 'jobs.delete' %}aria-current="page"{% endif %} href="{% url 'jobs.recruiter' %}">
               My Jobs
             </a>
@@ -66,6 +63,9 @@
             </a>
             <a class="nav-link{% if request.resolver_match.view_name == 'jobs.notifications' or request.resolver_match.view_name == 'jobs.delete_search' %} active{% endif %}" {% if request.resolver_match.view_name == 'jobs.notifications' or request.resolver_match.view_name == 'jobs.delete_search' %}aria-current="page"{% endif %} href="{% url 'jobs.notifications' %}">
               Notifications{% if unread_notification_count %} <span class="badge bg-danger">{{ unread_notification_count }}</span>{% endif %}
+            </a>
+            <a class="nav-link{% if request.resolver_match.view_name == 'inbox:inbox_list' or request.resolver_match.view_name == 'inbox:detail' or request.resolver_match.view_name == 'inbox:start' %} active{% endif %}" {% if request.resolver_match.view_name == 'inbox:inbox_list' or request.resolver_match.view_name == 'inbox:detail' or request.resolver_match.view_name == 'inbox:start' %}aria-current="page"{% endif %} href="{% url 'inbox:inbox_list' %}">
+              Inbox{% if unread_message_count %} <span class="message-count-badge" aria-label="{{ unread_message_count }} unread messages">{{ unread_message_count }}</span>{% endif %}
             </a>
           {% endif %}
           {% if user.is_authenticated and request.user.account.role == 'candidate' %}
@@ -85,7 +85,7 @@
               Profile
             </a>
             <a class="nav-link{% if request.resolver_match.view_name == 'inbox:inbox_list' or request.resolver_match.view_name == 'inbox:detail' or request.resolver_match.view_name == 'inbox:start' %} active{% endif %}" {% if request.resolver_match.view_name == 'inbox:inbox_list' or request.resolver_match.view_name == 'inbox:detail' or request.resolver_match.view_name == 'inbox:start' %}aria-current="page"{% endif %} href="{% url 'inbox:inbox_list' %}">
-              Inbox
+              Inbox{% if unread_message_count %} <span class="message-count-badge" aria-label="{{ unread_message_count }} unread messages">{{ unread_message_count }}</span>{% endif %}
             </a>
         {% endif %}
 
