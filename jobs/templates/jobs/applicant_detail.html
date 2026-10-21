@@ -1,92 +1,290 @@
+
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="recruiter-dashboard">
+<div class="job-form-page">
+  <div class="job-form d-flex flex-column justify-content-between"
+       style="min-height: calc(100vh - 180px);">
 
-  <div class="recruiter-dashboard-header">
-    <div>
-      <h1>{{ profile.name }}</h1>
+    <div class="row g-5">
 
-      {% if profile.headline %}
-        <p>{{ profile.headline }}</p>
-      {% endif %}
+      <!-- LEFT COLUMN -->
+      <div class="col-lg-7">
+
+        {% if profile.name_visible %}
+          <div class="form-row cols-2">
+            <div class="form-field">
+              <label>First name</label>
+              <div class="profile-box">
+                {{ profile.first_name }}
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label>Last name</label>
+              <div class="profile-box">
+                {{ profile.last_name }}
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="form-field">
+            <label>Name</label>
+            <div class="profile-box">Candidate</div>
+          </div>
+        {% endif %}
+
+        <!-- SKILLS -->
+        {% if profile.skills.all %}
+          <h2 class="profile-section-title">Skills</h2>
+
+          <div class="figma-skills-row profile-skills">
+            {% for skill in profile.skills.all %}
+              {% if skill.skills_visible %}
+                <span class="figma-skill">
+                  {{ skill.name }}
+                </span>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- EDUCATION -->
+        {% if profile.educations.all %}
+          <h2 class="profile-section-title">Education</h2>
+
+          {% for education in profile.educations.all %}
+            <div class="profile-box">
+              {{ education.institution }}
+
+              {% if education.dates %}
+                <small>{{ education.dates }}</small>
+              {% endif %}
+
+              {% if education.notes %}
+                <small>{{ education.notes }}</small>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        <!-- EXPERIENCE -->
+        {% if profile.work_experiences.all %}
+          <h2 class="profile-section-title">Work Experience</h2>
+
+          {% for experience in profile.work_experiences.all %}
+            <div class="profile-box">
+              {{ experience.title }}
+
+              {% if experience.company %}
+                <small>{{ experience.company }}</small>
+              {% endif %}
+
+              {% if experience.description %}
+                <small>{{ experience.description }}</small>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        <!-- PROJECTS -->
+        {% if profile.projects.all %}
+          <h2 class="profile-section-title">Projects</h2>
+
+          {% for project in profile.projects.all %}
+            <div class="profile-box">
+              {{ project.name }}
+
+              {% if project.description %}
+                <small>{{ project.description }}</small>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% endif %}
+
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="col-lg-5">
+
+        <!-- PROFILE PICTURE -->
+        {% if profile.profile_picture %}
+          <div class="form-field">
+            <label>Profile Picture</label>
+
+            <img
+              src="{{ profile.profile_picture.url }}"
+              alt="Profile Picture"
+              class="profile-avatar d-block mb-3">
+          </div>
+        {% endif %}
+
+        <!-- HEADLINE -->
+        {% if profile.headline %}
+          <div class="form-field">
+            <label>Headline</label>
+
+            <div class="profile-box">
+              {{ profile.headline|linebreaksbr }}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- LOCATION -->
+        {% if profile.location %}
+          <div class="form-field">
+            <label>Location</label>
+
+            <div class="profile-box">
+              {{ profile.location }}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- LINKS -->
+        {% if links %}
+          <div class="form-field">
+            <label>Links</label>
+
+            {% for link in links %}
+              <div class="profile-box">
+                <a href="{{ link.url }}"
+                   target="_blank"
+                   rel="noopener">
+                  {{ link.url }}
+                </a>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+      </div>
+
     </div>
 
-    <a
-      href="{% url 'jobs.applicants' application.job.id %}"
-      class="btn btn-secondary"
-    >
-      Back to Applicants
-    </a>
+
+    <!-- BOTTOM ACTIONS -->
+    <div class="job-form-actions justify-content-end flex-wrap">
+
+      <a href="{% url 'inbox:start' profile.user.username %}"
+        class="figma-view-btn profile-btn">
+        Send message
+      </a>
+
+      <a href="{% url 'emailer:send' profile.user.username %}"
+        class="figma-view-btn profile-btn">
+        Send email
+      </a>
+
+      {% if user.is_authenticated and user != profile.user %}
+        <button type="button"
+                class="btn btn-outline-danger profile-btn"
+                data-bs-toggle="modal"
+                data-bs-target="#reportUserModal">
+          <i class="fa-solid fa-flag"></i>
+          Report User
+        </button>
+      {% endif %}
+
+      <a href="{% url 'jobs.pipeline' application.job.id %}"
+        class="btn-cancel">
+        Back
+      </a>
+
+    </div>
+
+
   </div>
+  
+<!-- REPORT USER MODAL -->
+{% if user.is_authenticated and user != profile.user %}
 
-  <div class="job-card">
-    <h2>Application Details</h2>
+<div class="modal fade"
+     id="reportUserModal"
+     tabindex="-1"
+     aria-labelledby="reportUserModalLabel"
+     aria-hidden="true">
 
-    <p><strong>Position:</strong> {{ application.job.title }}</p>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-dark">
 
-    {% if application.status %}
-      <p><strong>Status:</strong> {{ application.status }}</p>
-    {% endif %}
+      <form method="POST"
+            action="{% url 'jobs.report_user' profile.user.username %}">
+        {% csrf_token %}
 
-    {% if application.created_at %}
-      <p><strong>Applied:</strong> {{ application.created_at|date:"M d, Y" }}</p>
-    {% endif %}
+        <div class="modal-header">
+          <h5 class="modal-title" id="reportUserModalLabel">
+            Report User
+          </h5>
+          <button type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                  aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <p class="text-muted">
+            Tell us why you're reporting this user.
+          </p>
+
+          <div class="mb-3">
+            <label for="reportReason" class="form-label">
+              Reason
+            </label>
+
+            <select name="reason"
+                    id="reportReason"
+                    class="form-select"
+                    required>
+
+              <option value="" selected disabled>
+                Select a reason
+              </option>
+              <option value="Inappropriate content">
+                Inappropriate content
+              </option>
+              <option value="Misleading information">
+                Misleading information
+              </option>
+              <option value="Harassment or abuse">
+                Harassment or abuse
+              </option>
+              <option value="Spam">Spam</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="reportDescription" class="form-label">
+              Additional Details (optional)
+            </label>
+            <textarea name="description"
+                      id="reportDescription"
+                      class="form-control"
+                      rows="4"
+                      placeholder="Describe the issue..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button"
+                  class="btn btn-outline-secondary"
+                  data-bs-dismiss="modal">
+            Cancel
+          </button>
+
+          <button type="submit" class="btn btn-danger">
+            Submit Report
+          </button>
+        </div>
+
+      </form>
+
+    </div>
   </div>
+</div>
 
-  <div class="job-card">
-    <h2>Candidate Profile</h2>
-
-    {% if profile.location %}
-      <p><strong>Location:</strong> {{ profile.location }}</p>
-    {% endif %}
-
-    {% if profile.bio %}
-      <p>{{ profile.bio }}</p>
-    {% endif %}
-
-    {% if profile.skills.all %}
-      <h3>Skills</h3>
-      <div>
-        {% for skill in profile.skills.all %}
-          <span>{{ skill.name }}</span>
-        {% endfor %}
-      </div>
-    {% endif %}
-
-    {% if profile.educations.all %}
-      <h3>Education</h3>
-      {% for education in profile.educations.all %}
-        <p>
-          <strong>{{ education.institution }}</strong>
-          {% if education.degree %} — {{ education.degree }}{% endif %}
-        </p>
-      {% endfor %}
-    {% endif %}
-
-    {% if profile.projects.all %}
-      <h3>Projects</h3>
-      {% for project in profile.projects.all %}
-        <p>
-          <strong>{{ project.name }}</strong>
-          {% if project.description %} — {{ project.description }}{% endif %}
-        </p>
-      {% endfor %}
-    {% endif %}
-
-    {% if profile.work_experiences.all %}
-      <h3>Experience</h3>
-      {% for experience in profile.work_experiences.all %}
-        <p>
-          <strong>{{ experience.title }}</strong>
-          at {{ experience.company }}
-        </p>
-        {% if experience.description %}
-          <p>{{ experience.description }}</p>
-        {% endif %}
-      {% endfor %}
-    {% endif %}
-  </div>
+{% endif %}
 
 </div>
-{% endblock %}
+{% endblock content %}

@@ -1,6 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from .models import Job, CartItem, Application, SavedSearch, Notification
+from .models import Job, CartItem, Application, SavedSearch, Notification, Report
+from django.contrib.auth.models import User
+from django.views.decorators.http import require_POST
 from .search import search_profiles, check_new_matches
 from urllib.parse import urlencode
 from accounts.models import Profile
@@ -122,22 +124,34 @@ def application_pipeline(request, id):
     applications = list(
         Application.objects
         .filter(job=job)
-        .select_related('user', 'job')
+        .select_related('user', 'user__profile', 'job')
+        .prefetch_related(
+            'user__profile__skills',
+            'user__profile__educations'
+        )
         .order_by('-date')
     )
 
     for application in applications:
-        application.skills_list = [
-            skill.strip()
-            for skill in application.job.skills.split(',')
-            if skill.strip()
-        ]
+        profile = getattr(application.user, 'profile', None)
+        application.applicant_profile = profile
+
+        if profile:
+            application.skills_list = list(profile.skills.all())[:5]
+            application.first_education = next(
+                iter(profile.educations.all()), None
+            )
+        else:
+            application.skills_list = []
+            application.first_education = None
 
     return render(request, 'jobs/application_board.html', {
         'columns': build_application_board(applications),
-        'page_title': 'Application Pipeline',
-        'page_description': f'Manage applicants for {job.title}',
+        'page_title': 'Tracking your trajectory',
+        'page_description': 'Use this candidate board to easily manage hiring stages!',
         'can_manage': True,
+        'selected_job': job,
+        'recruiter_jobs': request.user.jobs.all().order_by('title'),
     })
 
 
@@ -433,9 +447,35 @@ def my_applications(request):
         'can_manage': False,
     })
 
+# Report a user
+@login_required
+@require_POST
+def report_user(request, username):
+    reported_user = get_object_or_404(User, username=username)
+
+    if reported_user == request.user:
+        messages.error(request, "You cannot report yourself.")
+        return redirect('detail_public', username=username)
+
+    reason = request.POST.get('reason', '').strip()
+    description = request.POST.get('description', '').strip()
+
+    if not reason or len(reason) > 255:
+        messages.error(request, "Please provide a valid reason.")
+        return redirect('detail_public', username=username)
+
+    Report.objects.create(
+        reporter=request.user,
+        reported_user=reported_user,
+        reason=reason,
+        description=description,
+    )
+
+    messages.success(request, "Report submitted successfully.")
+    return redirect('detail_public', username=username)
 
 @recruiter_required
-def candidate_search(request):
+def candidate_search_legacy(request):
     """
     Lets a recruiter search candidate profiles by skill, headline,
     bio, work experience, or education.
@@ -522,13 +562,14 @@ def candidate_search(request):
         )
     )
 
+    
     return render(
         request,
         "jobs/candidate_search.html",
         {
             "query": query,
             "results": results,
-             "recommended_candidates": recommended_candidates[:5],
+            "recruiter_jobs": request.user.jobs.all().order_by('title'),
         },
     )
 
@@ -562,9 +603,13 @@ CARD_PREFETCH = ("skills", "educations")
 
 @recruiter_required
 def candidate_search(request):
-    query = request.GET.get("q", "").strip()
-    results = search_profiles(query).prefetch_related(*CARD_PREFETCH)
-    return render(request, "jobs/candidate_search.html", {"query": query, "results": results})
+    job = request.user.jobs.order_by('title').first()
+
+    if job:
+        return redirect('jobs.pipeline', id=job.id)
+
+    messages.info(request, 'Post a job to manage applications.')
+    return redirect('jobs.recruiter')
 
 
 @recruiter_required
@@ -681,3 +726,30 @@ def candidate_map(request):
         'candidates_data': list(candidates.values()),
         'google_maps_api_key': settings.GOOGLE_MAPS_API_KEY,
     })
+
+
+@login_required
+@require_POST
+def report_job(request, id):
+    job = get_object_or_404(Job, id=id)
+
+    if job.recruiter == request.user:
+        messages.error(request, "You cannot report your own job.")
+        return redirect('jobs.show', id=id)
+
+    reason = request.POST.get('reason', '').strip()
+    description = request.POST.get('description', '').strip()
+
+    if not reason or len(reason) > 255:
+        messages.error(request, "Please provide a valid reason.")
+        return redirect('jobs.show', id=id)
+
+    Report.objects.create(
+        reporter=request.user,
+        reported_job=job,
+        reason=reason,
+        description=description
+    )
+
+    messages.success(request, "Report submitted successfully.")
+    return redirect('jobs.show', id=id)
