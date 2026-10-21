@@ -1,172 +1,186 @@
 {% extends 'base.html' %}
 {% block content %}
-{% load static %}
-<div class="job-search">
-  <div class="container">
-    <h1>
-      Your career is about to <span>take off...</span>
-    </h1>
-    <p>
-      Search for opportunities that match your skills and preferences.
-    </p>
-    {% if request.user.profile.role == 'recruiter' %}
-      <a href="{% url 'jobs.create' %}" class="btn btn-light mb-3">
-        Create Job Post
-      </a>
-    {% endif %}
-    <form method="GET" action="{% url 'jobs.index' %}">
-      <div class="job-main-search">
-        <label for="job-search-input" class="visually-hidden">Search jobs</label>
-        <input
-          id="job-search-input"
-          type="text"
-          name="search"
-          placeholder="Search for job titles or skills..."
-          value="{{ request.GET.search }}">
-        <button type="submit">
-          Find Jobs
-        </button>
-      </div>
-      <div class="job-filters">
-        <input
-          type="text"
-          name="location"
-          placeholder="Location"
-          value="{{ request.GET.location }}">
-        <input
-          type="number"
-          name="min_salary"
-          placeholder="Min salary"
-          value="{{ request.GET.min_salary }}">
-        <input
-          type="number"
-          name="max_salary"
-          placeholder="Max salary"
-          value="{{ request.GET.max_salary }}">
-        <select name="work_type">
-          <option value="">Work type</option>
-          <option value="remote"
-            {% if request.GET.work_type == 'remote' %}selected{% endif %}>
-            Remote
-          </option>
-          <option value="onsite"
-            {% if request.GET.work_type == 'onsite' %}selected{% endif %}>
-            On-site
-          </option>
-          <option value="hybrid"
-            {% if request.GET.work_type == 'hybrid' %}selected{% endif %}>
-            Hybrid
-          </option>
-        </select>
-        <select name="visa">
-          <option value="">Visa sponsorship</option>
-          <option value="yes"
-            {% if request.GET.visa == 'yes' %}selected{% endif %}>
-            Sponsorship Available
-          </option>
-          <option value="no"
-            {% if request.GET.visa == 'no' %}selected{% endif %}>
-            No Sponsorship
-          </option>
-        </select>
-        <a href="{% url 'jobs.index' %}" class="clear-filters">
-          Clear
+<div class="job-board-page">
+  <header class="job-board-header">
+    <div class="job-board-container">
+      <h1>Find your next opportunity</h1>
+      <p>Search for roles that match your skills and preferences.</p>
+      {% if request.user.is_authenticated and request.user.account.role == 'recruiter' %}
+        <a href="{% url 'jobs.create' %}" class="job-board-action job-board-action-light">
+          Create Job Post
         </a>
-      </div>
-    </form>
-  </div>
-</div>
+      {% endif %}
 
-  <div class="container">
+      <form method="GET" action="{% url 'jobs.index' %}" class="job-board-search">
+        <div class="job-board-search-main">
+          <label for="job-search-input" class="visually-hidden">Search jobs</label>
+          <input
+            id="job-search-input"
+            type="text"
+            name="search"
+            placeholder="Search job titles or skills..."
+            value="{{ request.GET.search }}">
+          <button type="submit">Find Jobs</button>
+        </div>
+        <div class="job-board-filters">
+          <label>
+            <span class="visually-hidden">Location</span>
+            <input
+              type="text"
+              name="location"
+              placeholder="Location"
+              value="{{ request.GET.location }}">
+          </label>
+          <label>
+            <span class="visually-hidden">Minimum salary</span>
+            <input
+              type="number"
+              name="min_salary"
+              placeholder="Min salary"
+              value="{{ request.GET.min_salary }}">
+          </label>
+          <label>
+            <span class="visually-hidden">Maximum salary</span>
+            <input
+              type="number"
+              name="max_salary"
+              placeholder="Max salary"
+              value="{{ request.GET.max_salary }}">
+          </label>
+          <label>
+            <span class="visually-hidden">Work type</span>
+            <select name="work_type">
+              <option value="">Work type</option>
+              <option value="remote" {% if request.GET.work_type == 'remote' %}selected{% endif %}>Remote</option>
+              <option value="onsite" {% if request.GET.work_type == 'onsite' %}selected{% endif %}>On-site</option>
+              <option value="hybrid" {% if request.GET.work_type == 'hybrid' %}selected{% endif %}>Hybrid</option>
+            </select>
+          </label>
+          <label>
+            <span class="visually-hidden">Visa sponsorship</span>
+            <select name="visa">
+              <option value="">Visa sponsorship</option>
+              <option value="yes" {% if request.GET.visa == 'yes' %}selected{% endif %}>Sponsorship available</option>
+              <option value="no" {% if request.GET.visa == 'no' %}selected{% endif %}>No sponsorship</option>
+            </select>
+          </label>
+          <a href="{% url 'jobs.index' %}" class="job-board-clear">Clear filters</a>
+        </div>
+      </form>
+    </div>
+  </header>
 
-  {% if show_recommendations %}
-    <section class="mb-4">
-      <h2>Recommended for you</h2>
-
-      {% if recommended_jobs %}
-        <div class="row">
-          {% for job in recommended_jobs %}
-            <div class="col-md-4 col-lg-3 mb-2">
-              <div class="p-2 card align-items-center pt-4">
-                {% if job.image %}
-                  <img src="{{ job.image.url }}" class="card-img-top rounded img-card-200">
-                {% endif %}
-                <div class="card-body text-center">
-                  <a href="{% url 'jobs.show' id=job.id %}" class="btn bg-dark text-white">
-                    {{job.title}}
-                  </a>
-                  <p class="mt-2 mb-1">
-                    {{ job.match_count }} skill{{ job.match_count|pluralize }} match
-                  </p>
-                  <p class="small text-muted">
-                    Matched: {{ job.matched_skills|join:", " }}
-                  </p>
+  <main class="job-board-container job-board-content">
+    {% if show_recommendations %}
+      <section class="job-board-section">
+        <div class="job-board-section-heading">
+          <h2>Recommended for you</h2>
+          {% if recommended_jobs %}
+            <span>{{ recommended_jobs|length }} match{{ recommended_jobs|length|pluralize }}</span>
+          {% endif %}
+        </div>
+        {% if recommended_jobs %}
+          <div class="job-board-grid">
+            {% for job in recommended_jobs %}
+              <article class="job-board-card job-board-recommended-card">
+                <div class="job-board-card-top">
+                  {% if job.image %}
+                    <div class="job-board-logo">
+                      <img src="{{ job.image.url }}" alt="{{ job.title }} logo">
+                    </div>
+                  {% endif %}
+                  <div class="job-board-card-heading">
+                    <p class="job-board-eyebrow">{{ job.recruiter.username }}</p>
+                    <h3>{{ job.title }}</h3>
+                  </div>
                 </div>
+                <div class="job-board-tags">
+                  <span>${{ job.salary }}</span>
+                  <span>{{ job.location }}</span>
+                  <span>{{ job.get_work_type_display }}</span>
+                </div>
+                <p class="job-board-match">
+                  {{ job.match_count }} skill{{ job.match_count|pluralize }} match
+                </p>
+                <div class="job-board-tags">
+                  {% for skill in job.matched_skills %}
+                    <span>{{ skill }}</span>
+                  {% endfor %}
+                </div>
+                <a href="{% url 'jobs.show' id=job.id %}" class="job-board-action">View Job</a>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="job-board-empty">
+            Add skills to your <a href="{% url 'edit' %}">profile</a> to get personalized job recommendations.
+          </p>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    {% if creating or editing %}
+      <section class="job-board-form card mb-4">
+        <div class="card-body">
+          {% if creating %}
+            <h2>Create Job Post</h2>
+          {% else %}
+            <h2>Edit Job Post</h2>
+          {% endif %}
+          <hr>
+          <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="job-board-action">
+              {% if creating %}Create Job{% else %}Save Changes{% endif %}
+            </button>
+            <a href="{% url 'jobs.index' %}" class="job-board-clear">Cancel</a>
+          </form>
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="job-board-section">
+      <div class="job-board-section-heading">
+        <h2>All Jobs</h2>
+        <span>{{ template_data.jobs|length }} role{{ template_data.jobs|length|pluralize }}</span>
+      </div>
+      <div class="job-board-grid">
+        {% for job in template_data.jobs %}
+          <article class="job-board-card">
+            <div class="job-board-card-top">
+              {% if job.image %}
+                <div class="job-board-logo">
+                  <img src="{{ job.image.url }}" alt="{{ job.title }} logo">
+                </div>
+              {% endif %}
+              <div class="job-board-card-heading">
+                <p class="job-board-eyebrow">{{ job.recruiter.username }}</p>
+                <h3>{{ job.title }}</h3>
               </div>
             </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p>
-          Add skills to your
-          <a href="{% url 'edit' %}">profile</a>
-          to get personalized job recommendations.
-        </p>
-      {% endif %}
-    </section>
-  {% endif %}
-  </div>
-
-  <div class="container">
-    <h2>All Jobs</h2>
-    {% if creating or editing %}
-      <div class="card mb-4">
-        <div class="card-body"> 
-          {% if creating %} 
-            <h3>Create Job Post</h3> 
-          {% else %} 
-            <h3>Edit Job Post</h3> 
-          {% endif %} 
-          <hr/> 
-          <form method="POST" enctype="multipart/form-data"> 
-            {% csrf_token %} 
-            {{ form.as_p }} 
-            <button type="submit" class="btn btn-primary"> 
-              {% if creating %} 
-                Create Job 
-              {% else %} 
-                Save Changes 
-              {% endif %} 
-            </button> 
-            <a href="{% url 'jobs.index' %}" class="btn btn-secondary"> Cancel 
-            </a> 
-          </form> 
-        </div> 
-      </div> 
-      {% endif %}
-    
-    <div class="row">
-      {% for job in template_data.jobs %}
-      <div class="col-md-4 col-lg-3 mb-2">
-        <div class="p-2 card align-items-center pt-4">
-            <img src="{{ job.image.url }}" class="card-img-top rounded img-card-200">
-          <div class="card-body text-center">
-            <a href="{% url 'jobs.show' id=job.id %}" class="btn bg-dark text-white">
-            {{ job.title }}
-            </a>
-            {% if request.user == job.recruiter %}
-            <a href="{% url 'jobs.edit' job.id %}" class="btn btn-secondary">
-                Edit
-            </a>
-
-            <form method="POST" action="{% url 'jobs.delete' job.id %}" class="d-inline"> {% csrf_token %}
-              <button type="submit" class="btn btn-danger">Delete</button>
-            </form>
-            {% endif %}
-          </div>
-        </div>
+            <div class="job-board-tags">
+              <span>${{ job.salary }}</span>
+              <span>{{ job.location }}</span>
+              <span>{{ job.get_work_type_display }}</span>
+              {% if job.visa_sponsorship %}<span>Visa sponsorship</span>{% endif %}
+            </div>
+            <div class="job-board-card-actions">
+              <a href="{% url 'jobs.show' id=job.id %}" class="job-board-action">View Job</a>
+              {% if request.user == job.recruiter %}
+                <a href="{% url 'jobs.edit' job.id %}" class="job-board-action job-board-action-secondary">Edit</a>
+                <form method="POST" action="{% url 'jobs.delete' job.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="job-board-action job-board-action-secondary">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+          </article>
+        {% empty %}
+          <p class="job-board-empty">No jobs match your search. Try adjusting your filters.</p>
+        {% endfor %}
       </div>
-      {% endfor %}
-    </div>
-  </div>
+    </section>
+  </main>
+</div>
 {% endblock content %}
